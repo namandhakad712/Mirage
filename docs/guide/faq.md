@@ -3,7 +3,7 @@ layout: doc
 title: "FAQ"
 description: "Twelve honest answers about Mirage: why no ML, WAF replacement, CGNAT handling, false positives, licensing, performance and limits."
 category: guide
-order: 11
+order: 12
 ---
 
 These answers follow the

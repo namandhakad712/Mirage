@@ -3,7 +3,7 @@ layout: doc
 title: "Testing"
 description: "How Mirage is tested: golden vectors, the race suite, the pollution suite, the fault matrix, worker parity, and how to add a new vector."
 category: guide
-order: 10
+order: 11
 ---
 
 Mirage's test architecture exists to make one claim checkable: two

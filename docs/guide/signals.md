@@ -18,17 +18,21 @@ never ban (I5).
 
 | # | id | Weight | Class | Reason | Fires when |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `scanner_path` | 25 | high | SIG-101 | Normalized path matches `data/scanner-paths.txt`, or `dot_escape` fired |
-| 2 | `decoy_hit` | 30 | high | SIG-102 | Path matches a decoy catalog entry |
-| 3 | `decoy_lead_follow` | 40 | high | SIG-103 | Path matches a lead that exists only inside a decoy served earlier to this session |
-| 4 | `honeytoken_use` | 50 | high | SIG-104 | Credential material in the request matches a honeytoken minted for a decoy served to this session |
-| 5 | `path_enumeration` | 25 | high | SIG-105 | ≥ 8 distinct unknown paths in the trailing 60 s |
-| 6 | `ua_suspicious` | 15 | medium | SIG-106 | User-Agent matches `data/ua-suspicious.txt` (case-insensitive substring) |
-| 7 | `ua_rotation` | 20 | medium | SIG-107 | ≥ 4 distinct non-empty user agents in the trailing 300 s, AND gated (below) |
-| 8 | `no_cookie_persistence` | 15 | medium | SIG-108 | ≥ 5 requests, never a cookie, cumulative score 0 before, no other signal this request |
-| 9 | `headers_sparse` | 10 | medium | SIG-109 | `header_count < 4` (all headers, including Host and User-Agent) |
-| 10 | `ua_missing` | 10 | medium | SIG-110 | User-Agent absent or empty |
-| 11 | `tooling_curl` | 15 | medium | SIG-111 | UA matches `curl/`, AND gated (below) |
+| 1 | [`scanner_path`]({{ site.baseurl }}/playground.html?path=/.env) | 25 | high | SIG-101 | Normalized path matches `data/scanner-paths.txt`, or `dot_escape` fired |
+| 2 | [`decoy_hit`]({{ site.baseurl }}/playground.html?path=/admin/login) | 30 | high | SIG-102 | Path matches a decoy catalog entry |
+| 3 | [`decoy_lead_follow`]({{ site.baseurl }}/playground.html?lead=1) | 40 | high | SIG-103 | Path matches a lead that exists only inside a decoy served earlier to this session |
+| 4 | [`honeytoken_use`]({{ site.baseurl }}/playground.html?token=1) | 50 | high | SIG-104 | Credential material in the request matches a honeytoken minted for a decoy served to this session |
+| 5 | [`path_enumeration`]({{ site.baseurl }}/playground.html?path=/probe&unknowns=7) | 25 | high | SIG-105 | ≥ 8 distinct unknown paths in the trailing 60 s |
+| 6 | [`ua_suspicious`]({{ site.baseurl }}/playground.html?path=/about&ua=scraper) | 15 | medium | SIG-106 | User-Agent matches `data/ua-suspicious.txt` (case-insensitive substring) |
+| 7 | [`ua_rotation`]({{ site.baseurl }}/playground.html?path=/.env&ua=scraper&uas=4) | 20 | medium | SIG-107 | ≥ 4 distinct non-empty user agents in the trailing 300 s, AND gated (below) |
+| 8 | [`no_cookie_persistence`]({{ site.baseurl }}/playground.html?path=/about&requests=4) | 15 | medium | SIG-108 | ≥ 5 requests, never a cookie, cumulative score 0 before, no other signal this request |
+| 9 | [`headers_sparse`]({{ site.baseurl }}/playground.html?path=/about&headers=2) | 10 | medium | SIG-109 | `header_count < 4` (all headers, including Host and User-Agent) |
+| 10 | [`ua_missing`]({{ site.baseurl }}/playground.html?path=/about&ua=empty&headers=2) | 10 | medium | SIG-110 | User-Agent absent or empty |
+| 11 | [`tooling_curl`]({{ site.baseurl }}/playground.html?path=/.env&ua=curl) | 15 | medium | SIG-111 | UA matches `curl/`, AND gated (below) |
+
+Every id above links to the [verdict playground]({{ site.baseurl }}/playground.html)
+with the composer set to the state that fires that signal — the fastest
+way to see each row produce its verdict.
 
 ## Reading the signals
 

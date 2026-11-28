@@ -201,7 +201,13 @@ def main() -> int:
         text_scan = re.sub(r"\{%\s*raw\s*%\}.*?\{%\s*endraw\s*%\}", "", text, flags=re.DOTALL)
         for m in BASEURL_LINK_RE.finditer(text):
             target = m.group(1)
-            if target not in urls:
+            # Query strings and fragments are legitimate link parts (the
+            # playground accepts ?path=/.env deep links): the page
+            # existence check runs on the path alone.
+            target = target.split("?", 1)[0].split("#", 1)[0]
+            # Not every target is a page: generated assets (feed.xml,
+            # images under /assets/) resolve as real files instead.
+            if target not in urls and not (DOCS / target.lstrip("/")).is_file():
                 err(f"{key}: link target {target} does not exist (from {{{{ site.baseurl }}}}{target})")
         for m in RELATIVE_MD_LINK_RE.finditer(text):
             if not path.name.endswith(".html"):

@@ -133,7 +133,7 @@ suppress `no_cookie_persistence` the moment a scanner path fires — is
 the fastest way to understand why those cases exist.
 
 <div class="sim-panel" id="sim-stepper">
-<p class="sim-plate">Golden vectors <code>spec/golden-vectors/vectors.json</code></p>
+<p class="sim-plate">Golden vectors <code>spec/golden-vectors/vectors.json</code> · 20 cases · 68 requests</p>
 <div class="sim-stepper">
 <select class="sim-select" id="sim-case" aria-label="Golden vector case"></select>
 <button type="button" class="sim-step" id="sim-prev">&#8592; prev</button>

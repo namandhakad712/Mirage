@@ -67,6 +67,12 @@
           "url": "/Mirage/guide/operations.html"
         },
         {
+          "title": "Operator Console",
+          "description": "The token-guarded console embedded in the mirage binary: live decision feed, verdict ladder, sessions, and one-click ban reversal.",
+          "path": "guide/console.md",
+          "url": "/Mirage/guide/console.html"
+        },
+        {
           "title": "Testing",
           "description": "How Mirage is tested: golden vectors, the race suite, the pollution suite, the fault matrix, worker parity, and how to add a new vector.",
           "path": "guide/testing.md",

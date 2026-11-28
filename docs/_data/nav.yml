@@ -32,6 +32,9 @@ sections:
       - title: Operations
         url: /guide/operations.html
         description: "Production runbook: stores, budgets, connectors."
+      - title: Console
+        url: /guide/console.html
+        description: "The token-guarded operator console: live feed, ladder, one-click ban reversal."
       - title: Testing
         url: /guide/testing.html
         description: "Golden vectors, race suite, fault matrix, parity."

@@ -369,17 +369,21 @@ never ban (I5).
 
 | # | id | Weight | Class | Reason | Fires when |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `scanner_path` | 25 | high | SIG-101 | Normalized path matches `data/scanner-paths.txt`, or `dot_escape` fired |
-| 2 | `decoy_hit` | 30 | high | SIG-102 | Path matches a decoy catalog entry |
-| 3 | `decoy_lead_follow` | 40 | high | SIG-103 | Path matches a lead that exists only inside a decoy served earlier to this session |
-| 4 | `honeytoken_use` | 50 | high | SIG-104 | Credential material in the request matches a honeytoken minted for a decoy served to this session |
-| 5 | `path_enumeration` | 25 | high | SIG-105 | ≥ 8 distinct unknown paths in the trailing 60 s |
-| 6 | `ua_suspicious` | 15 | medium | SIG-106 | User-Agent matches `data/ua-suspicious.txt` (case-insensitive substring) |
-| 7 | `ua_rotation` | 20 | medium | SIG-107 | ≥ 4 distinct non-empty user agents in the trailing 300 s, AND gated (below) |
-| 8 | `no_cookie_persistence` | 15 | medium | SIG-108 | ≥ 5 requests, never a cookie, cumulative score 0 before, no other signal this request |
-| 9 | `headers_sparse` | 10 | medium | SIG-109 | `header_count < 4` (all headers, including Host and User-Agent) |
-| 10 | `ua_missing` | 10 | medium | SIG-110 | User-Agent absent or empty |
-| 11 | `tooling_curl` | 15 | medium | SIG-111 | UA matches `curl/`, AND gated (below) |
+| 1 | [`scanner_path`]({{ site.baseurl }}/playground.html?path=/.env) | 25 | high | SIG-101 | Normalized path matches `data/scanner-paths.txt`, or `dot_escape` fired |
+| 2 | [`decoy_hit`]({{ site.baseurl }}/playground.html?path=/admin/login) | 30 | high | SIG-102 | Path matches a decoy catalog entry |
+| 3 | [`decoy_lead_follow`]({{ site.baseurl }}/playground.html?lead=1) | 40 | high | SIG-103 | Path matches a lead that exists only inside a decoy served earlier to this session |
+| 4 | [`honeytoken_use`]({{ site.baseurl }}/playground.html?token=1) | 50 | high | SIG-104 | Credential material in the request matches a honeytoken minted for a decoy served to this session |
+| 5 | [`path_enumeration`]({{ site.baseurl }}/playground.html?path=/probe&unknowns=7) | 25 | high | SIG-105 | ≥ 8 distinct unknown paths in the trailing 60 s |
+| 6 | [`ua_suspicious`]({{ site.baseurl }}/playground.html?path=/about&ua=scraper) | 15 | medium | SIG-106 | User-Agent matches `data/ua-suspicious.txt` (case-insensitive substring) |
+| 7 | [`ua_rotation`]({{ site.baseurl }}/playground.html?path=/.env&ua=scraper&uas=4) | 20 | medium | SIG-107 | ≥ 4 distinct non-empty user agents in the trailing 300 s, AND gated (below) |
+| 8 | [`no_cookie_persistence`]({{ site.baseurl }}/playground.html?path=/about&requests=4) | 15 | medium | SIG-108 | ≥ 5 requests, never a cookie, cumulative score 0 before, no other signal this request |
+| 9 | [`headers_sparse`]({{ site.baseurl }}/playground.html?path=/about&headers=2) | 10 | medium | SIG-109 | `header_count < 4` (all headers, including Host and User-Agent) |
+| 10 | [`ua_missing`]({{ site.baseurl }}/playground.html?path=/about&ua=empty&headers=2) | 10 | medium | SIG-110 | User-Agent absent or empty |
+| 11 | [`tooling_curl`]({{ site.baseurl }}/playground.html?path=/.env&ua=curl) | 15 | medium | SIG-111 | UA matches `curl/`, AND gated (below) |
+
+Every id above links to the [verdict playground]({{ site.baseurl }}/playground.html)
+with the composer set to the state that fires that signal — the fastest
+way to see each row produce its verdict.
 
 ## Reading the signals
 
@@ -961,6 +965,118 @@ deployment rule that follows: keep the origin reachable directly, so
 removing Mirage from the path is a one-line edit, not an architecture
 change — the [nginx topology]({{ site.baseurl }}/deploy/nginx.html) shows
 the break-glass pattern.
+
+==============================================================================
+# Operator Console
+
+> The token-guarded console embedded in the mirage binary: live decision feed, verdict ladder, sessions, and one-click ban reversal.
+Source: guide/console.md — https://namandhakad712.github.io/Mirage/guide/console.html
+
+The operator console is the human surface of the dashboard listener: a
+single-page app embedded in the `mirage` binary itself (via `go:embed` —
+no CDN, no external fetches, no build step) that renders what the
+decision path is doing right now. It binds with `mirage serve`'s
+dashboard listener, on `127.0.0.1:8090` by default, and lives at
+`/console`.
+
+![The operator console: status line, overview card with the verdict ladder, and the live decision feed]({{ site.baseurl }}/assets/img/console.png)
+
+## Opening it
+
+The console asks for the `dashboard_token` from your `mirage.yaml`. The
+token lives only in your browser's localStorage and rides the
+`X-Mirage-Dashboard-Token` header on every API call — never a URL
+parameter, which would leak into proxy logs and browser history. The
+console shell itself carries no data: every number on screen arrives
+through the token-guarded API, so the shell serves without a token and
+an unauthenticated scan of the listener learns nothing.
+
+What you see once connected:
+
+- **Status line** — the operating mode as a badge (look, tripwires,
+  protect), uptime, live engine sessions, queue depth and drops, and a
+  health dot per connector.
+- **Overview** — a bounded recent window (the newest 500 stored events)
+  folded into one picture: request count, decoy routes served,
+  honeytoken uses (highlighted when non-zero — a leaked credential in
+  use deserves the loudest card on the page), the verdict ladder as
+  bars, the hottest signals, and the top clients by request volume with
+  their peak score and newest verdict.
+- **Live feed** — the newest 50 stored events: verdict chips, actions,
+  request scores, reason codes (`SIG-101` …), client IPs, paths, and the
+  signals that fired. The page polls every 2.5 s; the pause button
+  stops it.
+- **Sessions and bans** — the rolling per-session summaries and the
+  active ban records.
+
+![The sessions table and the active-bans panel with the revoke button]({{ site.baseurl }}/assets/img/console-detail.png)
+
+## One-click reversal
+
+Every active ban row carries a **revoke** button: two deliberate clicks
+(the second click confirms within three seconds), then the record is
+deactivated and the connectors' deny state heals on the next reconcile
+pass — within one 30 s cycle, the same self-healing path the reconciler
+always uses. Reversal is idempotent: clicking again on an already
+revoked ban is a success with nothing to do, because reversal must
+always be safe to click again.
+
+One honest note: revoking a ban does not un-honeytoken the attacker. A
+session that presents a leaked honeytoken a second time re-bans
+immediately — renewal is by design — while a clean request from the
+same address passes through the moment the ban is revoked.
+
+## The API underneath
+
+The console is a thin client over the dashboard API, and the API is a
+first-class surface you can script:
+
+| Route | Method | Answer |
+|---|---|---|
+| `/healthz` | GET | fixed `{"status":"ok"}` — the load-balancer probe, tokenless by design |
+| `/api/status` | GET | mode, versions, uptime, sessions, queue, store, connector health |
+| `/api/overview` | GET | the recent-window fold the console's overview card renders |
+| `/api/events?limit=50` | GET | stored decision events, newest first |
+| `/api/sessions?limit=50` | GET | rolling per-session summaries |
+| `/api/bans?limit=50` | GET | active ban records |
+| `/api/bans/revoke` | POST | `{"ip": "...", "reason": "SIG-104"}` — one-click reversal |
+
+Every route except `/healthz` requires the token. A matched path with
+the wrong method answers `405` naming the right one; an unmatched path
+answers a fixed `404`; every response is JSON with
+`Cache-Control: no-store` — decision evidence must never come from a
+cache. Limits default to 50 and clamp at 1000: an unbounded caller must
+not be able to page the whole event log in one request.
+
+```sh
+TOKEN=$(grep -oP '(?<=dashboard_token: ")[0-9a-f]{64}' mirage.yaml)
+curl -s -H "X-Mirage-Dashboard-Token: $TOKEN" \
+  http://127.0.0.1:8090/api/overview | python3 -m json.tool
+```
+
+## Security posture
+
+The console is read-only except ban reversal. The listener binds
+loopback by default; putting it on another address is a deliberate
+configuration choice you make, not a default you discover. Token
+comparison is constant-time (both sides hashed first, so even the
+token's length is not observable), failure bodies are fixed words with
+no echoed input, and the console renders every dynamic value through
+`textContent` — nothing a scanner planted in a path or user agent can
+inject markup into the page. The console shell answers with
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and
+`Cache-Control: no-store`.
+
+## Honest limits
+
+The overview is a pulse check, not analytics: it folds the newest 500
+stored events — bounded on purpose. Events reach the store through the
+asynchronous drainer, so the newest few seconds can lag the live proxy
+by one flush cycle. Ban records appear only for *applied* bans:
+`protect` mode with `enforcement.enabled: true` writes them; in `look`
+or `tripwires` mode the verdicts still compute (and still show in the
+feed) but nothing is enforced and the bans panel stays empty — that is
+the mode ladder working as specified, not a gap.
 
 ==============================================================================
 # Testing
@@ -2281,7 +2397,7 @@ suppress `no_cookie_persistence` the moment a scanner path fires — is
 the fastest way to understand why those cases exist.
 
 <div class="sim-panel" id="sim-stepper">
-<p class="sim-plate">Golden vectors <code>spec/golden-vectors/vectors.json</code></p>
+<p class="sim-plate">Golden vectors <code>spec/golden-vectors/vectors.json</code> · 20 cases · 68 requests</p>
 <div class="sim-stepper">
 <select class="sim-select" id="sim-case" aria-label="Golden vector case"></select>
 <button type="button" class="sim-step" id="sim-prev">&#8592; prev</button>
@@ -2871,7 +2987,10 @@ Two honest paths, no install script, nothing touches `PATH`:
 
 ## What it is
 
-- **Watch** — see who knocks: decoy hits, scanner paths, tool signatures.
+- **Watch** — see who knocks: decoy hits, scanner paths, tool signatures,
+  live in the token-guarded [operator
+  console](https://namandhakad712.github.io/Mirage/guide/console.html)
+  that ships inside the binary.
 - **Tripwires** — decoy paths (`/.env`, `/.git/config`, fake panels, fake
   source maps) served to suspicious sessions only. Real traffic untouched.
 - **Edge scoring** — per-request deterministic scoring inside your own edge
@@ -3043,6 +3162,30 @@ All notable changes to Mirage are documented here. Format follows
 [SemVer](https://semver.org/). Dates are UTC.
 
 ## [Unreleased]
+
+### Added — 2026-11-28 (operator console round)
+
+- **The operator console** (`/console` on the dashboard listener): a
+  single-page, zero-dependency app embedded in the `mirage` binary via
+  `go:embed` — no CDN, no external fetches. Status line (mode badge,
+  uptime, sessions, queue, connector health), the overview card
+  (recent-window verdict ladder, hottest signals, honeytoken alert,
+  top clients), a live decision feed, session summaries, and active
+  bans with two-click, idempotent reversal. The shell serves
+  tokenless (it carries no data); every number arrives through the
+  token-guarded API. All dynamic content renders via `textContent` —
+  no injection surface.
+- **`/api/overview`**: the recent-window fold (newest 500 stored
+  events) — verdict counts, signal frequencies, per-client leaderboard
+  with peak scores, decoy routes, honeytoken uses. Bounded by design;
+  empty shapes stay `{}`/`[]`, never null.
+- **Console tests**: the fold's exact arithmetic on the attack ladder
+  (verdicts, honeytoken count, deterministic signal order, peak score),
+  the shell's content types and hardening headers, the closed route
+  list (unmatched subpaths 403/404), method discipline, and the
+  no-token-leak rule.
+- Docs: a full [Operator Console guide page]({{ site.baseurl }}/guide/console.html)
+  with live screenshots; guide order updated.
 
 ## [0.1.0] - 2026-11-28
 

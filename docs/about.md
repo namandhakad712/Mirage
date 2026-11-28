@@ -37,7 +37,10 @@ Two honest paths, no install script, nothing touches `PATH`:
 
 ## What it is
 
-- **Watch** — see who knocks: decoy hits, scanner paths, tool signatures.
+- **Watch** — see who knocks: decoy hits, scanner paths, tool signatures,
+  live in the token-guarded [operator
+  console](https://namandhakad712.github.io/Mirage/guide/console.html)
+  that ships inside the binary.
 - **Tripwires** — decoy paths (`/.env`, `/.git/config`, fake panels, fake
   source maps) served to suspicious sessions only. Real traffic untouched.
 - **Edge scoring** — per-request deterministic scoring inside your own edge

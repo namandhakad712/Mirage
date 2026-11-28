@@ -118,6 +118,8 @@ func (s *Service) Handler() http.Handler {
 	// own plain-text 405 without the required headers.
 	mux.HandleFunc("GET /api/status", s.guard(s.handleStatus))
 	mux.HandleFunc("/api/status", s.guard(methodNotAllowed("GET")))
+	mux.HandleFunc("GET /api/overview", s.guard(s.handleOverview))
+	mux.HandleFunc("/api/overview", s.guard(methodNotAllowed("GET")))
 	mux.HandleFunc("GET /api/events", s.guard(s.handleEvents))
 	mux.HandleFunc("/api/events", s.guard(methodNotAllowed("GET")))
 	mux.HandleFunc("GET /api/sessions", s.guard(s.handleSessions))
@@ -126,6 +128,9 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("/api/bans", s.guard(methodNotAllowed("GET")))
 	mux.HandleFunc("POST /api/bans/revoke", s.guard(s.handleRevoke))
 	mux.HandleFunc("/api/bans/revoke", s.guard(methodNotAllowed("POST")))
+
+	// The operator console: the static, data-free shell over the API.
+	s.registerConsole(mux)
 
 	// The catch-all answers every unmatched path; auth runs first, so an
 	// unauthenticated scan learns nothing but the fixed 403 body.

@@ -445,7 +445,54 @@ def build_all() -> dict[str, str]:
     out["llms.txt"] = render_llms_txt(pages)
     out["llms-full.txt"] = render_llms_full(pages, out)
     out["docs.json"] = render_docs_json(pages)
+    out["feed.xml"] = render_feed()
     return out
+
+
+def render_feed() -> str:
+    """Atom feed for the changelog, generated from the canon. Released
+    versions only: [Unreleased] has no date and no feed entry. The
+    <updated> stamp is the newest version date — never the wall clock —
+    so sync --check compares byte-for-byte."""
+    src = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    base = "https://namandhakad712.github.io/Mirage"
+    entries = []
+    updated = ""
+    for chunk in src.split("\n## [")[1:]:
+        header, _, body = chunk.partition("\n")
+        version = header.split("]", 1)[0]
+        parts = header.split(" - ", 1)
+        if len(parts) != 2 or not parts[1].strip():
+            continue
+        date = parts[1].strip()[:10]
+        if not updated:
+            updated = date
+        heads = [line.split("**", 2)[1].strip()
+                 for line in body.splitlines() if line.startswith("- **")]
+        summary = " · ".join(heads)[:400] or "See the changelog."
+        summary = summary.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        entries.append(
+            "  <entry>\n"
+            f"    <id>{base}/changelog.html#{version}</id>\n"
+            f"    <title>{version}</title>\n"
+            f'    <link rel="alternate" href="{base}/changelog.html"/>\n'
+            f"    <updated>{date}T00:00:00Z</updated>\n"
+            f"    <summary>{summary}</summary>\n"
+            "  </entry>"
+        )
+    feed = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        '<feed xmlns="http://www.w3.org/2005/Atom">',
+        "  <title>Mirage — changelog</title>",
+        f"  <id>{base}/feed.xml</id>",
+        f'  <link rel="self" href="{base}/feed.xml"/>',
+        f'  <link rel="alternate" href="{base}/"/>',
+        f"  <updated>{updated}T00:00:00Z</updated>",
+        *entries,
+        "</feed>",
+        "",
+    ]
+    return "\n".join(feed)
 
 
 def main() -> int:

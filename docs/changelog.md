@@ -12,6 +12,30 @@ All notable changes to Mirage are documented here. Format follows
 
 ## [Unreleased]
 
+### Added — 2026-11-28 (operator console round)
+
+- **The operator console** (`/console` on the dashboard listener): a
+  single-page, zero-dependency app embedded in the `mirage` binary via
+  `go:embed` — no CDN, no external fetches. Status line (mode badge,
+  uptime, sessions, queue, connector health), the overview card
+  (recent-window verdict ladder, hottest signals, honeytoken alert,
+  top clients), a live decision feed, session summaries, and active
+  bans with two-click, idempotent reversal. The shell serves
+  tokenless (it carries no data); every number arrives through the
+  token-guarded API. All dynamic content renders via `textContent` —
+  no injection surface.
+- **`/api/overview`**: the recent-window fold (newest 500 stored
+  events) — verdict counts, signal frequencies, per-client leaderboard
+  with peak scores, decoy routes, honeytoken uses. Bounded by design;
+  empty shapes stay `{}`/`[]`, never null.
+- **Console tests**: the fold's exact arithmetic on the attack ladder
+  (verdicts, honeytoken count, deterministic signal order, peak score),
+  the shell's content types and hardening headers, the closed route
+  list (unmatched subpaths 403/404), method discipline, and the
+  no-token-leak rule.
+- Docs: a full [Operator Console guide page]({{ site.baseurl }}/guide/console.html)
+  with live screenshots; guide order updated.
+
 ## [0.1.0] - 2026-11-28
 
 First tagged release. Ships the Go core, the `mirage` CLI, the

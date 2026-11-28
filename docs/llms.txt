@@ -15,6 +15,7 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 - [Modes](https://namandhakad712.github.io/Mirage/guide/modes.html): The three Mirage modes — look, tripwires, protect — as an operational ladder, with the kill switch, the enforcement opt-in and what each mode does.
 - [Tooling](https://namandhakad712.github.io/Mirage/guide/tooling.html): Every quality gate and lab in the Mirage repo: the Makefile targets, the golden-vector generator, the fault-injection matrix and the docs-site gates.
 - [Operations](https://namandhakad712.github.io/Mirage/guide/operations.html): The Mirage production runbook: choosing a store, budget tuning, connector selection, dashboard usage, ban renewal and fail-open behavior.
+- [Operator Console](https://namandhakad712.github.io/Mirage/guide/console.html): The token-guarded console embedded in the mirage binary: live decision feed, verdict ladder, sessions, and one-click ban reversal.
 - [Testing](https://namandhakad712.github.io/Mirage/guide/testing.html): How Mirage is tested: golden vectors, the race suite, the pollution suite, the fault matrix, worker parity, and how to add a new vector.
 - [FAQ](https://namandhakad712.github.io/Mirage/guide/faq.html): Twelve honest answers about Mirage: why no ML, WAF replacement, CGNAT handling, false positives, licensing, performance and limits.
 

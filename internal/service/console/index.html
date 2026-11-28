@@ -1,0 +1,120 @@
+<!doctype html>
+<!-- The operator console shell. It carries no data: every number on
+     screen is fetched by app.js from the token-guarded dashboard API.
+     See internal/service/console.go for the serving rules. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mirage Console</title>
+<link rel="stylesheet" href="/console/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="title">MIRAGE <em>console</em></span>
+    </div>
+    <div class="top-mid" id="topmid">
+      <span class="badge" id="mode-badge" title="operating mode">…</span>
+      <span class="meta" id="spec-line">spec — / protocol —</span>
+    </div>
+    <div class="top-right">
+      <button class="ghost" id="pause" type="button" title="pause the live refresh">pause</button>
+      <button class="ghost" id="theme" type="button" title="switch theme">theme</button>
+      <button class="ghost" id="logout" type="button" title="clear the stored dashboard token">lock</button>
+    </div>
+  </header>
+
+  <div class="statusline" id="statusline">
+    <span>uptime <b id="uptime">—</b></span>
+    <span>sessions <b id="sessions">—</b></span>
+    <span>queue <b id="queue">—</b><span class="sub" id="dropped"></span></span>
+    <span>connectors <span id="connectors">—</span></span>
+  </div>
+
+  <main class="grid" id="main" hidden>
+
+    <section class="card" id="overview-card">
+      <h2>Overview <span class="sub" id="window-note"></span></h2>
+      <div class="statrow">
+        <div class="stat"><b id="st-events">0</b><span class="label">requests (window)</span></div>
+        <div class="stat"><b id="st-decoys">0</b><span class="label">decoy routes</span></div>
+        <div class="stat alertable" id="st-honey-stat"><b id="st-honey">0</b><span class="label">honeytoken uses</span></div>
+      </div>
+      <h3>Verdict ladder</h3>
+      <div class="ladder" id="ladder"></div>
+      <h3>Hottest signals</h3>
+      <div class="chips" id="signals"></div>
+    </section>
+
+    <section class="card wide">
+      <h2>Live feed <span class="sub" id="feed-note"></span></h2>
+      <div class="twrap"><table class="tbl" id="feed">
+        <thead><tr>
+          <th>time</th><th>verdict</th><th>action</th><th>score</th>
+          <th>reason</th><th>client</th><th>request</th><th>signals</th>
+        </tr></thead>
+        <tbody id="feed-body"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2>Top clients</h2>
+      <div class="twrap"><table class="tbl" id="clients">
+        <thead><tr>
+          <th>client</th><th>reqs</th><th>peak</th><th>last verdict</th><th>last reason</th>
+        </tr></thead>
+        <tbody id="clients-body"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2>Sessions</h2>
+      <div class="twrap"><table class="tbl" id="sessions">
+        <thead><tr>
+          <th>session</th><th>reqs</th><th>score</th><th>last verdict</th><th>last reason</th><th>last seen</th>
+        </tr></thead>
+        <tbody id="sessions-body"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2>Active bans <span class="sub">reversal is one click and always safe</span></h2>
+      <div class="twrap"><table class="tbl" id="bans">
+        <thead><tr>
+          <th>client</th><th>reason</th><th>created</th><th>expires</th><th></th>
+        </tr></thead>
+        <tbody id="bans-body"></tbody>
+      </table></div>
+      <p class="empty" id="bans-empty" hidden>No active bans.</p>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    Read-only except ban reversal · loopback by default · the token lives
+    only in this browser (localStorage) and rides the
+    <code>X-Mirage-Dashboard-Token</code> header.
+  </footer>
+
+  <div class="veil" id="veil">
+    <form class="login" id="login" autocomplete="off">
+      <h1>MIRAGE <em>console</em></h1>
+      <p>Enter the dashboard token from your <code>mirage.yaml</code>
+      (<code>dashboard_token</code>).</p>
+      <input type="password" id="token" placeholder="dashboard token" required>
+      <button type="submit">connect</button>
+      <p class="err" id="login-err" hidden>unauthorized — wrong token</p>
+    </form>
+  </div>
+
+</div>
+<noscript><p class="noscript">The console needs JavaScript: it is a static
+shell whose every number comes from the token-guarded dashboard API.</p></noscript>
+<script src="/console/app.js"></script>
+</body>
+</html>

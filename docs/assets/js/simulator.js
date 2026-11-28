@@ -855,7 +855,55 @@ function rootCookieMirror() {
   return el ? el.checked : false;
 }
 
+/** Deep links: the guide's signal table links the composer into the
+ * state that fires each signal (?path=…, ?ua=browser|curl|scraper|empty,
+ * ?headers=N, ?cookie=1, ?requests=N, ?cum=N, ?uas=N, ?unknowns=N,
+ * ?decoy=1, ?lead=1, ?token=1, ?protected=1,
+ * ?client=remote|loopback|owner, ?mode=look|tripwires|protect).
+ * Unknown values are ignored — the composer keeps its defaults rather
+ * than guessing. Runs before wiring so the initial render and the
+ * slider badge already reflect the link. */
+function applyDeepLink(root) {
+  const q = new URLSearchParams(location.search);
+  if (!Array.from(q.keys()).length) return;
+  const val = (id) => root.querySelector("#" + id);
+  const param = (name) => (q.has(name) ? q.get(name) : null);
+  const path = param("path");
+  if (path) { const el = val("sim-path"); if (el) el.value = path; }
+  const uaMap = { browser: 0, curl: 1, scraper: 2, empty: 3 };
+  const ua = param("ua");
+  if (ua && ua in uaMap) { const el = val("sim-ua"); if (el) el.selectedIndex = uaMap[ua]; }
+  const headers = param("headers");
+  const n = headers === null ? NaN : parseInt(headers, 10);
+  if (n >= 1 && n <= 12) { const el = val("sim-headers"); if (el) el.value = String(n); }
+  if (q.has("cookie")) { const el = val("sim-cookie"); if (el) el.checked = q.get("cookie") === "1"; }
+  const numbers = [
+    ["requests", "sim-prior-requests"], ["cum", "sim-prior-cum"],
+    ["uas", "sim-prior-uas"], ["unknowns", "sim-prior-unknowns"],
+  ];
+  for (const [name, id] of numbers) {
+    const v = param(name);
+    if (v !== null && v !== "") { const el = val(id); if (el) el.value = v; }
+  }
+  const toggles = [
+    ["decoy", "sim-ev-decoy"], ["lead", "sim-ev-lead"],
+    ["token", "sim-ev-token"], ["protected", "sim-ev-protected"],
+  ];
+  for (const [name, id] of toggles) {
+    if (q.has(name)) { const el = val(id); if (el) el.checked = q.get(name) === "1"; }
+  }
+  const client = param("client");
+  if (client === "remote" || client === "loopback" || client === "owner") {
+    const el = val("sim-client"); if (el) el.value = client;
+  }
+  const mode = param("mode");
+  if (mode === "look" || mode === "tripwires" || mode === "protect") {
+    const el = val("sim-mode"); if (el) el.value = mode;
+  }
+}
+
 function wireSimulator(root) {
+  applyDeepLink(root);
   // Header-count slider: the live value badge tracks the thumb.
   const headers = root.querySelector("#sim-headers");
   const headersValue = root.querySelector("#sim-headers-value");
@@ -1122,8 +1170,8 @@ function wireStepper(root) {
     out.innerHTML =
       '<p class="sim-reqline"><code>' + esc(r.method) + " " + esc(r.path) + "</code> \u00b7 UA <code>" + esc(r.user_agent === "" ? "(empty)" : r.user_agent) + "</code> \u00b7 " + r.header_count + " headers" + (r.auth_hint ? " \u00b7 credential material" : "") + "</p>" +
       '<div class="sim-cmp-grid">' +
-      cell("expected", esc(exp.signals.join(", ") || "\u2014") + "<br>" + esc(exp.verdict) + " \u00b7 score " + exp.score + " \u00b7 " + esc(exp.reason_code), true) +
-      cell("computed", esc(d.signals.map((s) => s.id).join(", ") || "\u2014") + "<br>" + esc(d.verdict) + " \u00b7 score " + d.score + " \u00b7 " + esc(d.reasonCode), match) +
+      cell("expected", esc(exp.signals.join(", ") || "\u2014 none fired") + "<br>" + esc(exp.verdict) + " \u00b7 score " + exp.score + " \u00b7 " + esc(exp.reason_code), true) +
+      cell("computed", esc(d.signals.map((s) => s.id).join(", ") || "\u2014 none fired") + "<br>" + esc(d.verdict) + " \u00b7 score " + d.score + " \u00b7 " + esc(d.reasonCode), match) +
       "</div>" +
       '<p class="sim-note">' + (match ? "match" : "MISMATCH") + " \u2014 session state is replayed request by request, exactly like the harness does.</p>";
   };

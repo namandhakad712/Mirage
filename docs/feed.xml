@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Mirage — changelog</title>
+  <id>https://namandhakad712.github.io/Mirage/feed.xml</id>
+  <link rel="self" href="https://namandhakad712.github.io/Mirage/feed.xml"/>
+  <link rel="alternate" href="https://namandhakad712.github.io/Mirage/"/>
+  <updated>2026-11-28T00:00:00Z</updated>
+  <entry>
+    <id>https://namandhakad712.github.io/Mirage/changelog.html#0.1.0</id>
+    <title>0.1.0</title>
+    <link rel="alternate" href="https://namandhakad712.github.io/Mirage/changelog.html"/>
+    <updated>2026-11-28T00:00:00Z</updated>
+    <summary>Docs-site elevation round · Go edge middleware (`internal/edge`) · The `mirage` CLI (`cmd/mirage`) · Hosted documentation site · Machine-readable documentation surface · Site tooling · CI · Worker response hygiene (ADR-0001 fix)</summary>
+  </entry>
+</feed>
