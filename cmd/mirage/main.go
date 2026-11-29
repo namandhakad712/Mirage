@@ -99,10 +99,10 @@ Exit codes: 0 success, 1 failure or mismatch, 2 usage error.
 }
 
 // newFlagSet builds a subcommand's flag set. Parse errors print to stderr
-// (flag's own message plus the usage text) and the caller returns exitUsage;
-// an explicit -h returns flag.ErrHelp, which the caller answers with the
-// same usage text on stdout and exit 0 — help the operator asked for is a
-// success, not an error.
+// (flag's own message, then the usage text from parseFlags) and the caller
+// returns exitUsage; an explicit -h returns flag.ErrHelp, which the caller
+// answers with the usage text on stdout and exit 0 — help the operator
+// asked for is a success, not an error.
 func newFlagSet(name, line string) (fs *flag.FlagSet, help func(io.Writer)) {
 	fs = flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -112,21 +112,26 @@ func newFlagSet(name, line string) (fs *flag.FlagSet, help func(io.Writer)) {
 		fs.PrintDefaults()
 		fs.SetOutput(stderr)
 	}
-	fs.Usage = func() { help(stderr) }
+	// flag itself invokes Usage on -h and on parse errors; the explicit
+	// branches in parseFlags own the single real print (stdout for -h,
+	// stderr for a parse error), so Usage stays silent — otherwise -h
+	// prints the same help twice.
+	fs.Usage = func() {}
 	return fs, help
 }
 
 // parseFlags is the shared parse step: it returns the flag set on success,
-// (nil, exitOK) for -h (help already printed to stdout), and (nil,
-// exitUsage) for a parse error (flag has already printed both the error and
-// the usage text to stderr). Every subcommand starts with it so the -h and
-// usage-error behavior cannot drift between them.
+// (nil, exitOK) for -h (help printed once, to stdout), and (nil,
+// exitUsage) for a parse error (flag printed the error line; the usage
+// text is printed once here, to stderr, next to it). Every subcommand
+// starts with it so the -h and usage-error behavior cannot drift.
 func parseFlags(fs *flag.FlagSet, help func(io.Writer), args []string) (*flag.FlagSet, int) {
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			help(stdout)
 			return nil, exitOK
 		}
+		help(stderr)
 		return nil, exitUsage
 	}
 	return fs, exitOK

@@ -74,6 +74,9 @@ test: ## Run every test with the race detector
 vectors: ## Regenerate the golden vectors and cross-check both sources
 	$(PYTHON) tools/gen_vectors.py
 
+fuzz: ## Cross-engine fuzz: Go + TypeScript + Python engines must answer identically on random traffic
+	$(PYTHON) tools/fuzz_crosscheck.py
+
 # These two need network access to the npm registry (`npm ci`); none of
 # the gates above do.
 worker-build: ## Build the Cloudflare Worker (needs network: npm ci)

@@ -10,6 +10,58 @@ All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
 
+## [0.3.0] - 2026-11-29
+
+### Added — 2026-11-29 (swarm round: Python port, fuzz agreement, usability)
+
+- **Python engine package** `mirage-shield-engine`:
+  `pip install git+https://github.com/namandhakad712/Mirage#subdirectory=packages/mirage-python`
+  — the SIGNALS v1.1.0 decision engine as a library, zero runtime
+  dependencies, Python 3.9+, held to the same golden-vector bar (23
+  cases / 74 requests exact). Verified end-to-end from a fresh venv
+  install. Built by a delegated subagent against the normative spec and
+  the TypeScript reference, then re-verified independently.
+- **Cross-engine fuzz harness** (`make fuzz`): a 720-request seeded
+  random corpus replayed through the Go, TypeScript and Python engines;
+  verdict, cumulative score, signal order and reason code must be
+  identical on every request. Runs in CI as its own job. It found a real
+  divergence on its first run (see the trailing-slash fix below) — the
+  point of the gate.
+- **Golden vectors v21–v23** (23 cases, 74 requests): libcurl
+  substring matching (v21), the protected-route cap that never promotes
+  (v22), and trailing-slash normalization with exact decoy matching
+  (v23). Hand-computed; all four implementations pinned.
+- **`go install` is self-contained**: the rule lists, decoy catalog and
+  golden vectors are embedded in the binary (go:embed at the repository
+  root) with disk-first, snapshot-fallback reads. Verified from a bare
+  directory with no checkout: `doctor` 6/6, `replay` 23/23. Operator
+  overrides on disk always win.
+- **systemd unit** `mirage.service` (verified with
+  `systemd-analyze verify`): unprivileged user, loopback-only
+  listeners, `ProtectSystem=strict`, documented on the install page.
+- **Usability pass** from a live first-time-operator walkthrough by a
+  delegated subagent (13 findings, all real, each with a file:line):
+  quickstart's broken token one-liner, duplicated `-h` output, the
+  kill-switch "immediately" claim, `make check` on the install path,
+  CLI exit codes, and the doubled path in the missing-config error are
+  all fixed; the README gained a run-it block.
+
+### Fixed — 2026-11-29 (three inter-implementation divergences, all spec-pinned)
+
+- **`tooling_curl` matching**: the spec's "matches `curl/`" is a
+  substring, like every other UA matcher in section 4 — `libcurl/8.5.0`
+  counts. The Go core and the playground matched prefix-only. Pinned by
+  v21.
+- **Protected-route cap**: a cap never promotes. An observe on a
+  protected route stays observe — the Go core and the playground were
+  promoting it to tag, inflating innocent login-page visitors. Pinned by
+  v22.
+- **Trailing-slash normalization**: section 3 has no slash-stripping
+  step and section 3.3 matches decoy and protected lists exactly on the
+  normalized path. The Go core and the playground dropped the slash,
+  over-matching decoy routes (`/.env/` served a decoy). Found by the
+  fuzz harness on its first run; pinned by v23.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added — 2026-11-29 (install + visual system round)

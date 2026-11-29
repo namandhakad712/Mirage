@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 
+	mirage "github.com/namandhakad712/Mirage"
 	"github.com/namandhakad712/Mirage/internal/config"
 	"github.com/namandhakad712/Mirage/internal/decoy"
 	"github.com/namandhakad712/Mirage/internal/detect"
@@ -174,12 +176,12 @@ func runReplay(cfgPath, vectorsPath string, jsonOut bool) int {
 		return exitFail
 	}
 
-	rules, err := detect.LoadRules(dataDir, cfg.Decoys.CatalogPath, vf.Policy.ProtectedRoutes)
+	rules, err := detect.LoadRulesFS(mirage.Assets, dataDir, cfg.Decoys.CatalogPath, vf.Policy.ProtectedRoutes)
 	if err != nil {
 		fmt.Fprintf(stderr, "mirage replay: %v\n", err)
 		return exitFail
 	}
-	cat, err := decoy.Load(cfg.Decoys.CatalogPath)
+	cat, err := decoy.LoadFS(mirage.Assets, cfg.Decoys.CatalogPath)
 	if err != nil {
 		fmt.Fprintf(stderr, "mirage replay: %v\n", err)
 		return exitFail
@@ -213,9 +215,18 @@ func runReplay(cfgPath, vectorsPath string, jsonOut bool) int {
 	return exitOK
 }
 
-// loadVectors reads and decodes the vector file.
+// loadVectors reads and decodes the vector file. The path is read
+// disk-first; when it is not there and is a repository-relative path,
+// the release's embedded snapshot answers — `mirage replay` must work
+// for a `go install` binary with no checkout next to it. An explicit
+// custom path that is missing stays an error, as it should be.
 func loadVectors(path string) (vectorFile, error) {
 	raw, err := os.ReadFile(path)
+	if err != nil && fs.ValidPath(path) {
+		if embedded, embErr := fs.ReadFile(mirage.Assets, path); embErr == nil {
+			raw, err = embedded, nil
+		}
+	}
 	if err != nil {
 		return vectorFile{}, fmt.Errorf("read vectors: %w", err)
 	}

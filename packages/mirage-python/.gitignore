@@ -1,0 +1,9 @@
+# Python build/test artifacts (the repository root .gitignore has no Python
+# section and must stay untouched by this port).
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.venv/

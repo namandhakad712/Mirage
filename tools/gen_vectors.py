@@ -95,7 +95,11 @@ def session_key(ip: str) -> str:
     return hashlib.sha256(ip.encode()).hexdigest()[:32]
 
 def normalize(path: str):
-    """Query-strip + dot-segment resolution. Returns (path, dot_escape)."""
+    """Query-strip + dot-segment resolution (SIGNALS section 3). Returns
+    (path, dot_escape). A trailing slash is PRESERVED: section 3 has no
+    slash-stripping step, and section 3.3 matches decoy and protected
+    lists exactly on the normalized path (only scanner-list entries get
+    loader-side slash insensitivity). Pinned by v23."""
     p = path.split("?", 1)[0]
     stack, dot_escape = [], False
     for seg in p.split("/"):
@@ -108,7 +112,10 @@ def normalize(path: str):
                 dot_escape = True
         else:
             stack.append(seg)
-    return ("/" + "/".join(stack)) if stack else "/", dot_escape
+    out = ("/" + "/".join(stack)) if stack else "/"
+    if stack and p.endswith("/"):
+        out += "/"
+    return out, dot_escape
 
 def _strip_slash(p: str) -> str:
     return p.rstrip("/") or "/"
@@ -210,8 +217,10 @@ def decide(session: Session, req: dict, allowlisted: bool) -> dict:
     # 10 ua_missing
     if not ua:
         fired.append("ua_missing")
-    # 11 tooling_curl (gated by signals 1-5)
-    if ua.lower().startswith("curl/") and UNGATING.intersection(fired):
+    # 11 tooling_curl (gated by signals 1-5) — "matches curl/" reads as a
+    # substring, like every other UA matcher in section 4 (ua_suspicious,
+    # ua_verified_bots). libcurl/8.5.0 is a real curl variant.
+    if "curl/" in ua.lower() and UNGATING.intersection(fired):
         fired.append("tooling_curl")
 
     request_score = sum(SIGNAL_WEIGHTS[s][0] for s in fired)
@@ -232,7 +241,11 @@ def decide(session: Session, req: dict, allowlisted: bool) -> dict:
             or (request_score >= 60 and request_class == "high")):
         verdict = "ban"
 
-    if is_protected(path) and "honeytoken_use" not in fired:
+    # Protected-route cap (I4): a cap never promotes — an observe stays
+    # observe on a protected path; only decoy_route/throttle/ban come down
+    # to tag. honeytoken_use survives the cap (section 5, R3 exception).
+    if (is_protected(path) and "honeytoken_use" not in fired
+            and verdict != "observe"):
         verdict = "tag"
 
     # session update
@@ -556,6 +569,48 @@ case("v20-ip-spoof-rejected", "198.51.100.5",
      "-> observe.",
      [R("GET", "/about", T0, headers=9, cookie=True, ip="203.0.113.99")],
      [E([], "observe", 0, "SIG-000")])
+
+case("v21-libcurl-substring", "203.0.113.30",
+     "Pins the section-4.11 match semantics: 'matches curl/' is a "
+     "substring, like every other UA matcher. UA libcurl/8.5.0 does not "
+     "START with curl/ but contains it, and scanner_path ungates it. "
+     "scanner_path 25 + tooling_curl 15 = 40, class high, path decoyable "
+     "-> ladder: tag, decoy_route, throttle (40 >= 40) all hold; highest "
+     "is throttle. No decoy served (throttle is not decoy_route). "
+     "Reason = highest-weight signal: scanner_path.",
+     [R("GET", "/.env", T0, ua="libcurl/8.5.0")],
+     [E(["scanner_path", "tooling_curl"], "throttle", 40, "SIG-101")])
+
+case("v22-protected-cap", "203.0.113.31",
+     "Pins the I4 cap semantics: a cap never promotes. req1: clean "
+     "browser GET /wp-login.php (protected) fires nothing -> the ladder "
+     "says observe and the cap leaves it there — an innocent login-page "
+     "visitor is never pushed to tag. req2: python-requests UA on the "
+     "same route -> ua_suspicious 15 (medium) -> tag (15 >= 15); the cap "
+     "holds it at tag. Cumulative 0 then 15.",
+     [R("GET", "/wp-login.php", T0, headers=9, cookie=True),
+      R("GET", "/wp-login.php", T0 + 1000, ua="python-requests/2.31")],
+     [E([], "observe", 0, "SIG-000"),
+      E(["ua_suspicious"], "tag", 15, "SIG-106")])
+
+case("v23-trailing-slash", "203.0.113.32",
+     "Pins section 3 normalization + section 3.3 exact matching, found by "
+     "the cross-engine fuzz harness. req1: GET /.env/ — the trailing "
+     "slash SURVIVES normalization, so the scanner list matches "
+     "(slash-insensitive, both sides) for scanner_path 25, but the decoy "
+     "list does NOT (exact): /.env is a decoy entry, /.env/ is not -> "
+     "verdict tag, no decoy served. req2: GET /admin/login/ — same "
+     "exactness: no decoy_hit, path counts as unknown (1), nothing "
+     "fires, but cum_before 25 >= 25 -> history alone tags. req3: GET "
+     "/phpmyadmin-old — the scanner-list ENTRY carries the slash "
+     "('/phpmyadmin-old/') and loader normalization matches it to the "
+     "slashless request -> scanner_path 25 -> tag. Cumulative 25, 25, 50.",
+     [R("GET", "/.env/", T0),
+      R("GET", "/admin/login/", T0 + 1000),
+      R("GET", "/phpmyadmin-old", T0 + 2000)],
+     [E(["scanner_path"], "tag", 25, "SIG-101"),
+      E([], "tag", 25, "SIG-000"),
+      E(["scanner_path"], "tag", 50, "SIG-101")])
 
 # ---------------------------------------------------------------------------
 # Cross-check reference engine against the hand-computed expectations

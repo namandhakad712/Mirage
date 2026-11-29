@@ -69,7 +69,7 @@ sections:
         description: "Catalog format and validation rules (v1)."
       - title: Golden Vectors
         url: /spec/golden-vectors/HAND-COMPUTED.html
-        description: "20 hand-computed cases, 68 requests."
+        description: "23 hand-computed cases, 68 requests."
 
   - id: playground
     title: Playground

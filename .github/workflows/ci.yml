@@ -109,3 +109,31 @@ jobs:
 
       - name: Playground parity harness
         run: node tools/check_simulator.mjs
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      # The three engines in one run: Go (tools/fuzzengine via the module),
+      # TypeScript (packages/mirage-worker/dist, committed) and Python
+      # (packages/mirage-python, zero deps). 720 seeded random requests,
+      # identical verdicts required.
+      - name: Cross-engine fuzz agreement
+        run: make fuzz

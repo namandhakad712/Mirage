@@ -23,6 +23,7 @@ source: README.md
   <a href="https://github.com/namandhakad712/Mirage/releases"><img src="https://img.shields.io/github/v/release/namandhakad712/Mirage?color=2ea88a&label=release" alt="release"></a>
   <img src="https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go&logoColor=white" alt="Go 1.23+">
   <img src="https://img.shields.io/badge/npm-%40mirage--shield%2Fengine-CB3837?logo=npm&logoColor=white" alt="npm @mirage-shield/engine">
+  <img src="https://img.shields.io/badge/pip-mirage--shield--engine-3776AB?logo=pypi&logoColor=white" alt="pip mirage-shield-engine">
   <img src="https://img.shields.io/badge/core-AGPL--3.0-3b4b6b" alt="core AGPL-3.0">
   <img src="https://img.shields.io/badge/worker%20%2B%20engine-Apache--2.0-3b4b6b" alt="worker Apache-2.0">
 </p>
@@ -46,17 +47,21 @@ the console below is a real `mirage serve` catching a seeded attack ladder
 
 ## Install
 
-Three verified paths — no install script, nothing touches `PATH` behind
+Four verified paths — no install script, nothing touches `PATH` behind
 your back:
 
 ```sh
-# 1. The Go CLI (transparent proxy + dashboard + console)
+# 1. The Go CLI (transparent proxy + dashboard + console) — rule data
+#    embedded, so the binary works from any directory, no checkout needed
 go install github.com/namandhakad712/Mirage/cmd/mirage@latest
 
 # 2. The decision engine as a Node/TS library (zero runtime deps, d.ts included)
 npm install github:namandhakad712/Mirage
 
-# 3. The Cloudflare Worker (the edge port)
+# 3. The same engine in Python (zero runtime deps)
+pip install git+https://github.com/namandhakad712/Mirage#subdirectory=packages/mirage-python
+
+# 4. The Cloudflare Worker (the edge port)
 git clone https://github.com/namandhakad712/Mirage
 cd Mirage/packages/mirage-worker && npm install && npm run build && npx wrangler deploy
 ```
@@ -67,7 +72,19 @@ toolchain. Release binaries with SHA-256 checksums live on the
 command above is documented — with what was actually verified — in the
 [install guide](https://namandhakad712.github.io/Mirage/deploy/install.html).
 
-The npm package in one glance:
+**Then run it** — three commands to a first decision:
+
+```sh
+mirage init                                   # writes mirage.yaml with a generated token
+mirage serve --config mirage.yaml --upstream http://127.0.0.1:9000
+curl http://127.0.0.1:8080/.env               # your origin's answer, mirrored and scored
+```
+
+The [quickstart](https://namandhakad712.github.io/Mirage/deploy/quickstart.html)
+walks the whole path; the [console](https://namandhakad712.github.io/Mirage/guide/console.html)
+is one browser tab away with that token.
+
+The engine libraries in one glance — same vectors, same verdicts:
 
 ```js
 import { Engine, defaultRules } from "@mirage-shield/engine";
@@ -76,6 +93,16 @@ engine.decide({ method: "GET", path: "/.env", clientIp: "203.0.113.7",
                 userAgent: "Mozilla/5.0", headerCount: 8, hasCookie: false,
                 tsMs: Date.now(), allowlisted: false });
 // -> { verdict: "decoy_route", score: 25, signals: [scanner_path], … }
+```
+
+```python
+from mirage_shield_engine import Engine, default_rules
+
+engine = Engine(default_rules())
+engine.decide(method="GET", path="/.env", client_ip="203.0.113.7",
+              user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
+              ts_ms=1_780_000_000_000, allowlisted=False)
+# -> Decision(verdict="decoy_route", score=25, signals=[scanner_path])
 ```
 
 ## What it is
@@ -109,8 +136,8 @@ config change; moving down is deleting one line.
 <img src="https://raw.githubusercontent.com/namandhakad712/Mirage/main/docs/assets/img/decision-path.svg" width="100%" alt="The Mirage decision path: a request is normalized, scored by eleven deterministic signals, mapped onto a five-rung verdict ladder, and only in protect mode acted on. Fail-open, local-only, opt-in enforcement, deterministic.">
 
 Two implementations, one spec: the Go core and the TypeScript worker must
-produce identical verdicts on the shared golden vectors — 20 hand-computed
-cases, 68 requests — and CI fails on any divergence. The eleven signals:
+produce identical verdicts on the shared golden vectors — 23 hand-computed
+cases, 74 requests — and CI fails on any divergence. The eleven signals:
 
 | Signal | Weight | Class | Fires when |
 | --- | --- | --- | --- |
@@ -195,15 +222,18 @@ tools/               vector generator, docs-site sync + integrity gates
 ## Status
 
 All components shipped and gated; the current release is
-[v0.2.0](https://github.com/namandhakad712/Mirage/releases) — `go install`
-from the public tag, the npm engine package, the playground score meter and
-the visual README. What exists now:
+[v0.3.0](https://github.com/namandhakad712/Mirage/releases) — the Python
+engine port, the cross-engine fuzz harness, three inter-implementation
+divergences found and spec-pinned, a self-contained `go install` binary,
+and a first-time-operator usability pass. What exists now:
 
 - The constitution: fifteen invariants, charter, claims policy, known
   limits, ADRs.
 - The normative specs (SIGNALS v1.1.0, adapter protocol v1, decoy catalog
-  v1), the shared data files, and the golden vectors — 20 cases / 68
-  requests, hand-computed and machine cross-checked.
+  v1), the shared data files, and the golden vectors — 23 cases / 74
+  requests, hand-computed and machine cross-checked, plus a 720-request
+  seeded fuzz corpus the Go, TypeScript and Python engines must answer
+  identically.
 - The Go core: model, config, store, events, enforce and connectors,
   race-tested; the SIGNALS engine and the decoy data layer; the edge
   middleware and the `mirage` CLI with `--json` machine output.

@@ -2,12 +2,42 @@ package detect
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 )
+
+// fileReader reads one input file. The disk reader is the default; the
+// CLI chains the release's embedded snapshot behind it (LoadRulesFS) so
+// a `go install` binary works with no checkout next to it — files on
+// disk always win, so a checkout's lists or an operator's overrides
+// take precedence over the snapshot.
+type fileReader func(path string) ([]byte, error)
+
+func readFileDisk(path string) ([]byte, error) { return os.ReadFile(path) }
+
+// readFileChained reads from the working directory first; only when that
+// misses does it try the fallback FS. Absolute or escaping paths (a
+// custom catalog outside the tree) never hit the snapshot: their disk
+// error is the honest answer.
+func readFileChained(fallback fs.FS) fileReader {
+	return func(path string) ([]byte, error) {
+		data, err := os.ReadFile(path)
+		if err == nil {
+			return data, nil
+		}
+		if !fs.ValidPath(path) {
+			return nil, err
+		}
+		if fb, ferr := fs.ReadFile(fallback, path); ferr == nil {
+			return fb, nil
+		}
+		return nil, err
+	}
+}
 
 // DecoyEntry is one decoy catalog entry, keyed by its normalized path in
 // Rules.DecoyPaths (spec/decoy-catalog/catalog.yaml). Leads are the trap
@@ -109,19 +139,31 @@ type Rules struct {
 // trimmed. protectedRoutes is stored verbatim. Every error names the file it
 // came from so a misconfigured deployment fails loudly at boot.
 func LoadRules(dataDir, catalogPath string, protectedRoutes []string) (Rules, error) {
-	scannerPaths, err := readList(filepath.Join(dataDir, "scanner-paths.txt"))
+	return loadRules(readFileDisk, dataDir, catalogPath, protectedRoutes)
+}
+
+// LoadRulesFS is LoadRules with a fallback snapshot: every input is read
+// from the working directory first, and a file that is not there comes
+// from fsys (the release's embedded data, see the repository root
+// assets.go). Operators overriding a list on disk keep their override.
+func LoadRulesFS(fallback fs.FS, dataDir, catalogPath string, protectedRoutes []string) (Rules, error) {
+	return loadRules(readFileChained(fallback), dataDir, catalogPath, protectedRoutes)
+}
+
+func loadRules(open fileReader, dataDir, catalogPath string, protectedRoutes []string) (Rules, error) {
+	scannerPaths, err := readList(open, filepath.Join(dataDir, "scanner-paths.txt"))
 	if err != nil {
 		return Rules{}, err
 	}
-	suspicious, err := readList(filepath.Join(dataDir, "ua-suspicious.txt"))
+	suspicious, err := readList(open, filepath.Join(dataDir, "ua-suspicious.txt"))
 	if err != nil {
 		return Rules{}, err
 	}
-	bots, err := readList(filepath.Join(dataDir, "ua-verified-bots.txt"))
+	bots, err := readList(open, filepath.Join(dataDir, "ua-verified-bots.txt"))
 	if err != nil {
 		return Rules{}, err
 	}
-	decoys, allLeads, err := loadCatalog(catalogPath)
+	decoys, allLeads, err := loadCatalog(open, catalogPath)
 	if err != nil {
 		return Rules{}, err
 	}
@@ -253,7 +295,17 @@ func normalizePath(raw string) (path string, dotEscape bool) {
 	if len(stack) == 0 {
 		return "/", dotEscape
 	}
-	return "/" + strings.Join(stack, "/"), dotEscape
+	// A trailing slash is preserved: section 3 lists only query-strip and
+	// dot-segment resolution, and section 3.3 matches the decoy and
+	// protected lists exactly on the normalized path. Only scanner-list
+	// entries get slash-insensitive compare (loader normalization, and
+	// stripTrailingSlash below applies it to both sides). Found by the
+	// cross-engine fuzz harness; pinned by v23.
+	out := "/" + strings.Join(stack, "/")
+	if strings.HasSuffix(p, "/") {
+		out += "/"
+	}
+	return out, dotEscape
 }
 
 // stripTrailingSlash removes every trailing "/" and maps an emptied result
@@ -270,8 +322,8 @@ func stripTrailingSlash(p string) string {
 // readList loads a one-entry-per-line data file. Blank lines and lines
 // starting with "#" are skipped; everything else is trimmed. Errors carry
 // the file path so operators see exactly which input is broken.
-func readList(path string) ([]string, error) {
-	data, err := os.ReadFile(path)
+func readList(open fileReader, path string) ([]string, error) {
+	data, err := open(path)
 	if err != nil {
 		return nil, fmt.Errorf("detect: read %s: %w", path, err)
 	}
@@ -319,8 +371,8 @@ type catalogPerson struct {
 // path plus the union of all lead paths. It validates just enough to fail
 // closed at boot on an ambiguous catalog (duplicate paths, missing ids):
 // a wrong decoy map silently corrupts every downstream decision.
-func loadCatalog(path string) (map[string]DecoyEntry, map[string]bool, error) {
-	data, err := os.ReadFile(path)
+func loadCatalog(open fileReader, path string) (map[string]DecoyEntry, map[string]bool, error) {
+	data, err := open(path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("detect: read %s: %w", path, err)
 	}

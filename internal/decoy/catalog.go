@@ -14,6 +14,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 
@@ -85,13 +86,30 @@ type Honeytoken struct {
 }
 
 // Load reads, strictly decodes and structurally validates the catalog at
-// path. Unknown YAML fields are errors (a typo'd key must not silently
-// produce a half-configured decoy), and every semantic violation is
-// reported, joined with field context, so one load pass reveals the whole
-// catalog's problems. The safety rules (I8/I12/I13/I14) live in Validate
-// because they also apply to hand-built catalogs in tests.
+// path; see LoadFS for the disk-first / embedded-snapshot chain. Unknown
+// YAML fields are errors (a typo'd key must not silently produce a
+// half-configured decoy), and every semantic violation is reported,
+// joined with field context, so one load pass reveals the whole catalog's
+// problems. The safety rules (I8/I12/I13/I14) live in Validate because
+// they also apply to hand-built catalogs in tests.
 func Load(path string) (*Catalog, error) {
+	return LoadFS(nil, path)
+}
+
+// LoadFS is Load with a fallback snapshot: the path is read from the
+// working directory first; a file that is not there comes from fsys (the
+// release's embedded catalog — assets.go at the repository root), so a
+// `go install` binary renders decoys with no checkout next to it. A
+// custom absolute path never hits the snapshot — its disk error is the
+// honest answer. Operators overriding the catalog on disk keep their
+// override.
+func LoadFS(fallback fs.FS, path string) (*Catalog, error) {
 	raw, err := os.ReadFile(path)
+	if err != nil && fallback != nil && fs.ValidPath(path) {
+		if embedded, embErr := fs.ReadFile(fallback, path); embErr == nil {
+			raw, err = embedded, nil
+		}
+	}
 	if err != nil {
 		return nil, fmt.Errorf("decoy catalog %s: %w", path, err)
 	}

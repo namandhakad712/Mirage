@@ -6,6 +6,13 @@
   <link rel="alternate" href="https://namandhakad712.github.io/Mirage/"/>
   <updated>2026-11-29T00:00:00Z</updated>
   <entry>
+    <id>https://namandhakad712.github.io/Mirage/changelog.html#0.3.0</id>
+    <title>0.3.0</title>
+    <link rel="alternate" href="https://namandhakad712.github.io/Mirage/changelog.html"/>
+    <updated>2026-11-29T00:00:00Z</updated>
+    <summary>Python engine package · Cross-engine fuzz harness · Golden vectors v21–v23 · go install is self-contained · systemd unit · Usability pass · tooling_curl matching · Protected-route cap · Trailing-slash normalization</summary>
+  </entry>
+  <entry>
     <id>https://namandhakad712.github.io/Mirage/changelog.html#0.2.0</id>
     <title>0.2.0</title>
     <link rel="alternate" href="https://namandhakad712.github.io/Mirage/changelog.html"/>

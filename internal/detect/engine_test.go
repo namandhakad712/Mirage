@@ -117,9 +117,11 @@ func TestNormalizePath(t *testing.T) {
 		{"/a/../../..", "/", true},                                          // v15 req3
 		{"/..", "/", true},                                                  // leading ".."
 		{"/a/./b", "/a/b", false},                                           // "." dropped
-		{"/a/./b/", "/a/b", false},                                          // trailing slash dropped
+		{"/a/./b/", "/a/b/", false},                                         // trailing slash PRESERVED (section 3 has no strip step; section 3.3 exact matching, v23)
 		{"//a/./b", "/a/b", false},                                          // double slash collapsed
 		{"/a/b/..", "/a", false},                                            // trailing ".." pops
+		{"/.env/", "/.env/", false},                                         // v23 req1: the slash survives, decoy matching stays exact
+		{"/admin/login/", "/admin/login/", false},                           // v23 req2
 		{"/.", "/", false},                                                  // bare "." is not an escape
 		{"about", "/about", false},                                          // degenerate input, graceful
 		{"", "/", false},                                                    // degenerate input, graceful

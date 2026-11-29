@@ -1,0 +1,53 @@
+# Mirage transparent proxy — systemd unit.
+#
+# Verified with `systemd-analyze verify` at the time it was added. Install:
+#
+#   sudo cp mirage.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now mirage
+#
+# The service runs the binary installed with `go install ...@latest`
+# (GOBIN=/usr/local/bin below — adjust if your go install target differs,
+# or point ExecStart at a release binary from the releases page). Config
+# lives at /etc/mirage/mirage.yaml (generate one with `mirage init`).
+#
+# Hardening follows the same rules the binary holds itself to: loopback
+# listeners only (the dashboard requires the token even there), a
+# dedicated unprivileged user, and no write access beyond the store file.
+# Kill switch and mode changes need a restart: the config is read once
+# at boot and never watched.
+
+[Unit]
+Description=Mirage transparent proxy (tripwires and decoys)
+Documentation=https://namandhakad712.github.io/Mirage/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mirage
+Group=mirage
+ExecStart=/usr/local/bin/mirage serve --config /etc/mirage/mirage.yaml --upstream http://127.0.0.1:9000
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2
+
+# Loopback listeners only; the dashboard token still applies.
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+# Read the config and the checkout's data files; write only the store.
+ConfigurationDirectory=mirage
+StateDirectory=mirage
+ReadOnlyPaths=/
+ReadWritePaths=/var/lib/mirage
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

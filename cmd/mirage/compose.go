@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	mirage "github.com/namandhakad712/Mirage"
 	"github.com/namandhakad712/Mirage/internal/config"
 	"github.com/namandhakad712/Mirage/internal/connectors"
 	"github.com/namandhakad712/Mirage/internal/decoy"
@@ -15,10 +16,12 @@ import (
 	"github.com/namandhakad712/Mirage/internal/store"
 )
 
-// dataDir is where the engine's rule lists live, resolved relative to the
-// working directory — the same convention as the default decoy catalog
-// path in mirage.example.yaml. Operators run mirage from their site root,
-// which holds data/ and spec/.
+// dataDir is where the engine's rule lists live when a repository
+// checkout is present. A `go install` binary runs with no checkout next
+// to it, so every rule input is read disk-first and falls back to the
+// release's embedded snapshot (assets.go at the repository root): a
+// checkout's files — or an operator's overrides — always win, and the
+// binary works from any directory.
 const dataDir = "data"
 
 // defaultVectorsPath is the shipped golden-vector set, used when `mirage
@@ -33,10 +36,12 @@ func loadConfig(path string) (*config.Config, error) {
 }
 
 // loadEngineRules loads the detect engine's inputs for a site: the data
-// lists from dataDir and the decoy graph from the site's catalog. Errors
-// name the offending file, so doctor and serve can surface them verbatim.
+// lists and the decoy graph. Disk-first with the embedded snapshot as
+// fallback, so the same binary serves a checkout and a bare `go install`
+// alike. Errors name the offending file, so doctor and serve can surface
+// them verbatim.
 func loadEngineRules(cfg *config.Config) (detect.Rules, error) {
-	return detect.LoadRules(dataDir, cfg.Decoys.CatalogPath, cfg.ProtectedRoutes)
+	return detect.LoadRulesFS(mirage.Assets, dataDir, cfg.Decoys.CatalogPath, cfg.ProtectedRoutes)
 }
 
 // buildConnectors instantiates every connector the configuration lists.
@@ -136,7 +141,8 @@ func newQueue(cfg *config.Config) *events.Queue {
 // loadCatalog loads the decoy catalog for rendering. It is needed in
 // tripwires and protect (service.New rejects a nil catalog there); in look
 // mode loading it anyway keeps doctor's catalog check meaningful for every
-// mode.
+// mode. Disk-first with the embedded snapshot as fallback (go install
+// without a checkout still renders the shipped decoys).
 func loadCatalog(cfg *config.Config) (*decoy.Catalog, error) {
-	return decoy.Load(cfg.Decoys.CatalogPath)
+	return decoy.LoadFS(mirage.Assets, cfg.Decoys.CatalogPath)
 }

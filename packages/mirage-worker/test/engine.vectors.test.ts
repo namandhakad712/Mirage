@@ -56,8 +56,8 @@ describe("golden vectors (spec 1.1.0)", () => {
   it("loads the full conformance corpus", () => {
     expect(vectors.spec_version).toBe("1.1.0");
     expect(vectors.protocol_version).toBe("1");
-    expect(vectors.cases.length).toBe(20);
-    expect(vectors.cases.reduce((n, c) => n + c.requests.length, 0)).toBe(68);
+    expect(vectors.cases.length).toBe(23);
+    expect(vectors.cases.reduce((n, c) => n + c.requests.length, 0)).toBe(74);
   });
 
   for (const c of vectors.cases) {

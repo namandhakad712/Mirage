@@ -4,7 +4,7 @@
  * The engine half of this file is a line-by-line port of internal/detect
  * (spec/SIGNALS.md v1.1.0) to dependency-free JavaScript. It is the SAME
  * code the page runs and the parity harness replays: tools/check_simulator.mjs
- * feeds all 20 golden vector cases (spec/golden-vectors/vectors.json,
+ * feeds all 23 golden vector cases (spec/golden-vectors/vectors.json,
  * 68 requests) through decide() and fails CI on any divergence from the
  * hand-computed expectations. Every threshold below is normative — do not
  * tune one here without bumping the spec and regenerating the vectors.
@@ -19,14 +19,16 @@
  *   7. UI wiring (browser only; every branch is guarded so the module
  *      also imports cleanly in node under the parity harness).
  *
- * Canon decisions this port follows (Go core + tools/gen_vectors.py agree;
- * the TypeScript worker port differs only on edges no vector covers):
- *   - tooling_curl matches a UA that STARTS WITH "curl/" (Go prefix test,
- *     not the worker's substring test).
+ * Canon decisions this port follows (all four implementations agree;
+ * R12 spec arbitration pinned both by v21/v22):
+ *   - tooling_curl matches a UA that CONTAINS "curl/" — the substring
+ *     reading, like every other UA matcher in section 4, so
+ *     libcurl/8.5.0 counts (v21).
  *   - no_cookie_persistence reads cookie_ever BEFORE this request's own
  *     cookie is recorded (a cookie on the current request does not gate it).
- *   - a protected path always records at least tag (the cap sets tag even
- *     from a zero-score observe), except honeytoken_use which still bans.
+ *   - the protected-route cap never promotes: an observe stays observe,
+ *     only decoy_route/throttle/ban come down to tag — except
+ *     honeytoken_use, which still bans (v22).
  *   - normalization drops trailing slashes ("/a/" scores as "/a"), so
  *     distinct-unknown-path counting joins them.
  */
@@ -236,8 +238,11 @@ export function stripTrailingSlash(p) {
  * Strip the query string, then resolve "." and ".." segments left to
  * right. ".." at the root pops nothing — the path clamps at "/" — and
  * dotEscape is flagged (scanner-style fuzzing, fires SIG-101 via §4.1).
- * Empty segments and trailing slashes are dropped (the Go core resolves
- * "/a/" to "/a"; distinct-unknown counting joins the two spellings).
+ * Empty segments are dropped but a trailing slash is PRESERVED: section 3
+ * has no slash-stripping step, and section 3.3 matches the decoy and
+ * protected lists exactly on the normalized path. Only scanner-list
+ * entries compare slash-insensitively (stripTrailingSlash on both sides).
+ * Found by the cross-engine fuzz harness; pinned by v23.
  */
 export function normalizePath(rawPath) {
   let p = rawPath;
@@ -256,7 +261,9 @@ export function normalizePath(rawPath) {
     }
     stack.push(seg);
   }
-  return { path: stack.length === 0 ? "/" : "/" + stack.join("/"), dotEscape };
+  let out = stack.length === 0 ? "/" : "/" + stack.join("/");
+  if (stack.length > 0 && p.endsWith("/")) out += "/";
+  return { path: out, dotEscape };
 }
 
 /** Scanner-list match, trailing-slash-insensitive both ways (§3.3). */
@@ -481,9 +488,10 @@ export function decide(request, session, opts) {
   // 10. ua_missing (§4.10).
   if (ua === "") fire(9);
 
-  // 11. tooling_curl (§4.11, gated §6.1) — UA starts with "curl/" AND a
+  // 11. tooling_curl (§4.11, gated §6.1) — UA contains "curl/" AND a
   //     same-request signal from 1–5. headers_sparse does NOT ungate.
-  const curlUA = uaLower.startsWith("curl/");
+  //     Substring, not prefix: libcurl/8.5.0 is a real curl variant (v21).
+  const curlUA = uaLower.includes("curl/");
   if (curlUA && ungated) fire(10);
 
   // Score and class of this request (§5).
@@ -514,13 +522,13 @@ export function decide(request, session, opts) {
   if (throttleHolds) verdict = "throttle";
   if (banHolds) verdict = "ban";
 
-  // Protected-route cap (§5, I4): a protected path records at most tag —
-  // the Go core and the vector generator set tag even from a zero-score
-  // observe, so every protected-route request is at least recorded.
-  // honeytoken_use survives the cap and still bans (R3: a leaked fake
-  // credential in use is near-certain evidence regardless of route).
+  // Protected-route cap (§5, I4): a cap never promotes — an observe stays
+  // observe, so an innocent login-page visitor is never pushed to tag.
+  // Only decoy_route/throttle/ban come down to tag; honeytoken_use
+  // survives the cap and still bans (R3: a leaked fake credential in use
+  // is near-certain evidence regardless of route). Pinned by v22.
   let protectedCapped = false;
-  if (pathProtected && !honeytokenMatched && verdict !== "tag") {
+  if (pathProtected && !honeytokenMatched && verdict !== "observe" && verdict !== "tag") {
     verdict = "tag";
     protectedCapped = true;
   }
@@ -1107,7 +1115,7 @@ function ladderPanel(decision) {
   }
   html += "</ol>";
   if (decision.protectedCapped) {
-    html += '<p class="sim-note">Protected-route cap (I4): the path is protected, so the verdict records at tag. honeytoken_use is the one exception that still bans.</p>';
+    html += '<p class="sim-note">Protected-route cap (I4): the verdict is capped at tag — a cap never promotes, so an observe stays observe. honeytoken_use is the one exception that still bans.</p>';
   } else if (decision.pathProtected && decision.verdict === "ban") {
     html += '<p class="sim-note">Protected route, but honeytoken_use survives the cap (R3): a leaked fake credential in use is near-certain evidence regardless of route.</p>';
   }

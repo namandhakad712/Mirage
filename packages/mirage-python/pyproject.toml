@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mirage-shield-engine"
+version = "0.3.0"
+description = "Zero-dependency Python port of the Mirage SIGNALS v1.1.0 decision engine: request scoring, verdict ladder and decoy catalog."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Mirage contributors" }]
+keywords = [
+  "security",
+  "deception",
+  "tripwires",
+  "decoys",
+  "bot-management",
+  "waf",
+  "mirage",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Internet :: WWW/HTTP",
+]
+# Zero runtime dependencies: the engine is standard library only (hashlib) and
+# the data snapshot is embedded as Python literals.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/namandhakad712/Mirage"
+Repository = "https://github.com/namandhakad712/Mirage"
+Documentation = "https://namandhakad712.github.io/Mirage/spec/SIGNALS.html"
+Issues = "https://github.com/namandhakad712/Mirage/issues"
+
+[tool.setuptools]
+packages = ["mirage_shield_engine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

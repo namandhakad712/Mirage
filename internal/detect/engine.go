@@ -302,10 +302,12 @@ func (e *Engine) Decide(req model.Request, allowlisted bool) model.Decision {
 	if ua == "" {
 		fire(sigUAMissing)
 	}
-	// Signal 11: tooling_curl (section 4.11, gated by section 6.1) — UA
-	// starts with "curl/" AND a signal from the ungating set 1-5 fired.
+	// Signal 11: tooling_curl (section 4.11, gated by section 6.1) — the UA
+	// CONTAINS "curl/" AND a signal from the ungating set 1-5 fired. The
+	// match is a substring like every other UA matcher in section 4, so
+	// libcurl/8.5.0 counts (R12 spec arbitration; pinned by v21).
 	// headers_sparse does not ungate; prior score does not ungate.
-	if strings.HasPrefix(strings.ToLower(ua), "curl/") && hasUngating(fired) {
+	if strings.Contains(strings.ToLower(ua), "curl/") && hasUngating(fired) {
 		fire(sigToolingCurl)
 	}
 
@@ -336,10 +338,13 @@ func (e *Engine) Decide(req model.Request, allowlisted bool) model.Decision {
 		(requestScore >= e.rules.Policy.BanScore && requestHigh) {
 		verdict = model.VerdictBan
 	}
-	// Protected-route cap (section 5, I4): a protected path caps at tag,
-	// except honeytoken_use — a leaked fake credential in use is
-	// near-certain evidence regardless of route.
-	if e.rules.isProtected(path) && !hasSignal(fired, sigHoneytokenUse) {
+	// Protected-route cap (section 5, I4): a cap never promotes — an
+	// observe stays observe on a protected path, so an innocent login-page
+	// visitor is never pushed to tag. Only decoy_route/throttle/ban come
+	// down to tag, except honeytoken_use — a leaked fake credential in use
+	// is near-certain evidence regardless of route (R3 exception).
+	// Pinned by v22 (R12 spec arbitration).
+	if e.rules.isProtected(path) && !hasSignal(fired, sigHoneytokenUse) && verdict != model.VerdictObserve {
 		verdict = model.VerdictTag
 	}
 

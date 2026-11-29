@@ -146,7 +146,7 @@
       "pages": [
         {
           "title": "Verdict Playground",
-          "description": "Score a request against the real decision engine, live in the browser: 11 signals, verdict ladder, mode actions and the 20 golden vector cases — zero network.",
+          "description": "Score a request against the real decision engine, live in the browser: 11 signals, verdict ladder, mode actions and the 23 golden vector cases — zero network.",
           "path": "playground.md",
           "url": "/Mirage/playground.html"
         }

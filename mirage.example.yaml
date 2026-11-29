@@ -138,8 +138,9 @@ enforcement:
 
   # The global enforcement off-switch. While true no ban or throttle is
   # executed at all, no connector is called; the system drops to observe.
-  # Flip it when anything looks wrong — it takes effect immediately.
-  # Default: false.
+  # Flip it when anything looks wrong, then restart `mirage serve` — the
+  # config is read once at boot and never watched, so a flip takes effect
+  # on the next start, not mid-run. Default: false.
   kill_switch: false
 
   # Ban TTL in milliseconds. Single address, short and reversible (I5,

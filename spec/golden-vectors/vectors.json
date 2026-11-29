@@ -1262,6 +1262,126 @@
      "reason_code": "SIG-000"
     }
    ]
+  },
+  {
+   "id": "v21-libcurl-substring",
+   "client_ip": "203.0.113.30",
+   "allowlisted_ips": [],
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/.env",
+     "ts_ms": 1780000000000,
+     "user_agent": "libcurl/8.5.0",
+     "header_count": 8,
+     "has_cookie": false
+    }
+   ],
+   "expected": [
+    {
+     "signals": [
+      "scanner_path",
+      "tooling_curl"
+     ],
+     "verdict": "throttle",
+     "score": 40,
+     "reason_code": "SIG-101"
+    }
+   ]
+  },
+  {
+   "id": "v22-protected-cap",
+   "client_ip": "203.0.113.31",
+   "allowlisted_ips": [],
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/wp-login.php",
+     "ts_ms": 1780000000000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/wp-login.php",
+     "ts_ms": 1780000001000,
+     "user_agent": "python-requests/2.31",
+     "header_count": 8,
+     "has_cookie": false
+    }
+   ],
+   "expected": [
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [
+      "ua_suspicious"
+     ],
+     "verdict": "tag",
+     "score": 15,
+     "reason_code": "SIG-106"
+    }
+   ]
+  },
+  {
+   "id": "v23-trailing-slash",
+   "client_ip": "203.0.113.32",
+   "allowlisted_ips": [],
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/.env/",
+     "ts_ms": 1780000000000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 8,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/admin/login/",
+     "ts_ms": 1780000001000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 8,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/phpmyadmin-old",
+     "ts_ms": 1780000002000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 8,
+     "has_cookie": false
+    }
+   ],
+   "expected": [
+    {
+     "signals": [
+      "scanner_path"
+     ],
+     "verdict": "tag",
+     "score": 25,
+     "reason_code": "SIG-101"
+    },
+    {
+     "signals": [],
+     "verdict": "tag",
+     "score": 25,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [
+      "scanner_path"
+     ],
+     "verdict": "tag",
+     "score": 50,
+     "reason_code": "SIG-101"
+    }
+   ]
   }
  ]
 }

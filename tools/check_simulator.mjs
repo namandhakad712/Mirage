@@ -2,8 +2,8 @@
 /*
  * Parity harness for the verdict playground (docs/assets/js/simulator.js).
  *
- * Replays every golden vector case (spec/golden-vectors/vectors.json — 20
- * cases, 68 requests) through the SAME engine module the docs page loads,
+ * Replays every golden vector case (spec/golden-vectors/vectors.json — 23
+ * cases, 74 requests) through the SAME engine module the docs page loads,
  * maintaining session state exactly like the engine does: a fresh session
  * per case, requests in ts_ms (file) order, the never-scored flag derived
  * from the case's allowlisted_ips the way tools/gen_vectors.py does.

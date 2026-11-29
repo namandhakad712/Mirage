@@ -41,7 +41,7 @@ failing.
 
 ## Golden vectors: the executable contract
 
-`spec/golden-vectors/vectors.json` (20 cases, 68 requests) plus
+`spec/golden-vectors/vectors.json` (23 cases, 74 requests) plus
 `renders.json` are the contract any port must satisfy: identical signals,
 verdicts, scores and reason codes on every request, and byte-identical
 decoy renders. If you implement or wrap Mirage's engine, replay the

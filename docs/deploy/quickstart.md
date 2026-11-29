@@ -12,7 +12,7 @@ decisions.
 ## Status: what runs today
 
 **Shipped and tested:** the components listed in this section, each behind
-the repo's gates — v0.2.0 is the current tagged
+the repo's gates — v0.3.0 is the current tagged
 [release](https://github.com/namandhakad712/Mirage/releases), and the
 [changelog]({{ site.baseurl }}/changelog.html) tracks every release and
 everything unreleased. The normative specs and golden vectors; the Go core
@@ -124,7 +124,7 @@ binds are refused). A realistic first session:
 ```sh
 curl http://127.0.0.1:8080/            # 200 — the proxy answers with your origin's page
 curl http://127.0.0.1:8080/.env        # 404 — whatever your origin answers, mirrored unscored
-TOKEN=$(grep dashboard_token mirage.yaml | sed 's/.*: *"\{0,1\}//; s/"\{0,1\} *$//')
+TOKEN=$(grep -oP '(?<=dashboard_token: ")[0-9a-f]{64}' mirage.yaml)
 curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8090/api/events
 ```
 
@@ -161,7 +161,9 @@ core at the origin, or both.
 ## 6. Upgrading modes later
 
 Mode upgrades are a one-line config change; downgrades are deleting that
-line. From `look`, move to `tripwires` when you want scouts to be answered
+line — and both take effect on the next `mirage serve` start: the config
+is read once at boot and never watched, so there is no live reload to
+lean on. From `look`, move to `tripwires` when you want scouts to be answered
 with inert decoys (never to verified bots or ordinary visitors — I12). Move
 to `protect` only after reviewing the enforcement limits in
 [known-limits.md]({{ site.baseurl }}/known-limits.html): bans are single-address, short and

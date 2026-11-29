@@ -6,7 +6,7 @@ category: spec
 order: 4
 source: spec/golden-vectors/HAND-COMPUTED.md
 ---
-Spec `1.1.0`, protocol `1`, 20 cases, 68 requests. Every expectation below is hand-computed from `spec/SIGNALS.md` and cross-checked by the reference engine in `tools/gen_vectors.py`; the generator exits 1 on any disagreement. All client IPs are RFC 5737 documentation addresses; all hostnames in payloads are RFC 2606 reserved.
+Spec `1.1.0`, protocol `1`, 23 cases, 74 requests. Every expectation below is hand-computed from `spec/SIGNALS.md` and cross-checked by the reference engine in `tools/gen_vectors.py`; the generator exits 1 on any disagreement. All client IPs are RFC 5737 documentation addresses; all hostnames in payloads are RFC 2606 reserved.
 
 ## v01-clean-browsing — 203.0.113.20
 
@@ -215,6 +215,33 @@ Invariant I6. The request carries X-Forwarded-For: 203.0.113.99, but the peer is
 | # | request | signals | verdict | score |
 | --- | --- | --- | --- | --- |
 | 1 | GET /about | — | observe | 0 |
+
+## v21-libcurl-substring — 203.0.113.30
+
+Pins the section-4.11 match semantics: 'matches curl/' is a substring, like every other UA matcher. UA libcurl/8.5.0 does not START with curl/ but contains it, and scanner_path ungates it. scanner_path 25 + tooling_curl 15 = 40, class high, path decoyable -> ladder: tag, decoy_route, throttle (40 >= 40) all hold; highest is throttle. No decoy served (throttle is not decoy_route). Reason = highest-weight signal: scanner_path.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /.env | scanner_path, tooling_curl | throttle | 40 |
+
+## v22-protected-cap — 203.0.113.31
+
+Pins the I4 cap semantics: a cap never promotes. req1: clean browser GET /wp-login.php (protected) fires nothing -> the ladder says observe and the cap leaves it there — an innocent login-page visitor is never pushed to tag. req2: python-requests UA on the same route -> ua_suspicious 15 (medium) -> tag (15 >= 15); the cap holds it at tag. Cumulative 0 then 15.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /wp-login.php | — | observe | 0 |
+| 2 | GET /wp-login.php | ua_suspicious | tag | 15 |
+
+## v23-trailing-slash — 203.0.113.32
+
+Pins section 3 normalization + section 3.3 exact matching, found by the cross-engine fuzz harness. req1: GET /.env/ — the trailing slash SURVIVES normalization, so the scanner list matches (slash-insensitive, both sides) for scanner_path 25, but the decoy list does NOT (exact): /.env is a decoy entry, /.env/ is not -> verdict tag, no decoy served. req2: GET /admin/login/ — same exactness: no decoy_hit, path counts as unknown (1), nothing fires, but cum_before 25 >= 25 -> history alone tags. req3: GET /phpmyadmin-old — the scanner-list ENTRY carries the slash ('/phpmyadmin-old/') and loader normalization matches it to the slashless request -> scanner_path 25 -> tag. Cumulative 25, 25, 50.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /.env/ | scanner_path | tag | 25 |
+| 2 | GET /admin/login/ | — | tag | 25 |
+| 3 | GET /phpmyadmin-old | scanner_path | tag | 50 |
 
 ## Canon decisions (recorded to keep implementations honest)
 

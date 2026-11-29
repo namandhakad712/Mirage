@@ -133,7 +133,9 @@ checks out.
 | `protect` | As `tripwires`, plus enforcement *may* run — only with `enforcement.enabled: true`, kill switch off, budgets in range (I9). | Optional: include the deny map and automate the reload. |
 
 Moving between modes is a `mirage.yaml` edit; each mode is fully
-reversible.
+reversible — and each takes effect on the next `mirage serve` start:
+the config is read once at boot and never watched, so restart the
+service (`systemctl restart mirage`) after changing it.
 
 ## The fail-open contract (I1)
 

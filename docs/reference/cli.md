@@ -10,8 +10,10 @@ The `mirage` binary has six subcommands. `--config FILE` names the site
 config on every subcommand that takes one — required on `serve`, `doctor`,
 `posture` and `replay` (no default), and the file to write on `init`
 (default `mirage.yaml`); `version` takes no flags. Exit codes are
-uniform: **0** success, **1** failure or mismatch — the same convention
-as the repo's quality gates, so scripts can trust a single check.
+uniform: **0** success, **1** failure or mismatch (the same convention
+as the repo's quality gates, so scripts can trust a single check), and
+**2** usage — an unknown flag or a leftover positional argument, printed
+with the usage text to stderr.
 
 ## mirage serve
 

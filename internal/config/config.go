@@ -251,7 +251,10 @@ func Default() *Config {
 func Load(path string) (*Config, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("config: open %s: %w", path, err)
+		// os's *PathError already names the file and the operation —
+		// "open nope.yaml: no such file or directory" — so it is wrapped
+		// once, not twice.
+		return nil, fmt.Errorf("config: %w", err)
 	}
 	defer f.Close()
 
