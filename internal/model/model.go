@@ -7,7 +7,7 @@ package model
 // Protocol and spec versions this build speaks.
 const (
 	ProtocolVersion = "1"
-	SpecVersion     = "1.1.0"
+	SpecVersion     = "1.1.1"
 )
 
 // Verdict ladder rungs, lowest to highest (spec/SIGNALS.md section 5).

@@ -10,7 +10,7 @@ Normative. Every implementation (Go core, TypeScript worker) must produce
 identical results on `spec/golden-vectors/vectors.json`. CI fails on any
 divergence. Changes to this file bump `spec_version` and regenerate vectors.
 
-`spec_version: "1.1.0"`
+`spec_version: "1.1.1"`
 
 ## 1. Scope and inputs
 
@@ -42,8 +42,9 @@ degrades gracefully: signals requiring the field do not fire.
   first non-trusted address is the client. Untrusted peers' forwarding
   headers are ignored entirely — an attacker must not be able to frame an
   innocent address (I6).
-- **Never-scored addresses** (verified in `data/reserved-hosts.txt` and
-  config): owner IPs, loopback, CDN and load-balancer ranges, allowlisted
+- **Never-scored addresses** (the owner ranges from the config, plus
+  loopback and link-local, enforced in code): owner IPs, loopback, CDN and
+  load-balancer ranges, allowlisted
   bots — no dashboard-token exception exists (the token authenticates
   dashboard endpoints, it does not switch scoring back on). Requests from
   them produce verdict `observe` and no session state is recorded.
@@ -59,10 +60,14 @@ degrades gracefully: signals requiring the field do not fire.
    previous segment. `..` at the root pops nothing — the path is clamped at
    `/` **and** the request is marked `dot_escape` (it signals scanner-style
    path fuzzing).
-3. Matching against scanner, decoy and protected lists is exact on the
-   normalized path. Catalog loader normalization: a scanner-list entry with a
-   trailing slash also matches the entry without it (`/phpmyadmin-old/`
-   matches `/phpmyadmin-old`).
+3. Matching against the decoy and protected lists is exact on the
+   normalized path, with one rule per entry: an entry ending in `/` is a
+   directory prefix and matches everything under it (`/api/` protects
+   `/api/v1/auth`, v05/v19); an entry without a trailing slash matches
+   only itself (`/wp-login.php/extra` is not protected, v26).
+   Catalog loader normalization: a scanner-list entry with a trailing
+   slash also matches the entry without it (`/phpmyadmin-old/` matches
+   `/phpmyadmin-old`), in both directions (v18, v23).
 
 ## 4. Signals
 
@@ -124,7 +129,9 @@ These prevent the classic false positives. Each is exercised by vectors.
    300 s AND a signal from 1–5 in the same request. A session that merely rotates UAs
    (some privacy tools do) is never scored on rotation alone.
 3. **no_cookie_persistence gating.** Fires only in an otherwise-clean
-   session (request count ≥ 5, never a cookie, cumulative score 0 before,
+   session (request count ≥ 5, never a cookie in the session's history
+   before this request — a cookie presented on the current request does
+   not gate it, v27 — cumulative score 0 before,
    no signal earlier in evaluation order this request; signals later in
    the order — `headers_sparse`, `ua_missing`, `tooling_curl` — may
    co-fire). Never stacks with scanner or decoy evidence — those already
@@ -154,7 +161,7 @@ but never throttles or bans on history alone.
 ```json
 {
   "session_key": "fec52565aa0cf18f57d7cf5b3ac72850",
-  "spec_version": "1.1.0",
+  "spec_version": "1.1.1",
   "signals": [{"id": "scanner_path", "weight": 25, "class": "high", "reason": "SIG-101"}],
   "request_score": 25,
   "score": 25,

@@ -6,6 +6,13 @@
   <link rel="alternate" href="https://namandhakad712.github.io/Mirage/"/>
   <updated>2026-11-29T00:00:00Z</updated>
   <entry>
+    <id>https://namandhakad712.github.io/Mirage/changelog.html#0.3.1</id>
+    <title>0.3.1</title>
+    <link rel="alternate" href="https://namandhakad712.github.io/Mirage/changelog.html"/>
+    <updated>2026-11-29T00:00:00Z</updated>
+    <summary>Stale signal windows (TS + Python) · Protected-route matching (TS + Python + the generator's reference · no_cookie_persistence gating (TS + Python) · Golden vectors v24–v27 · The embed chain now fails closed · Docs drift (25 findings) · CI hardening</summary>
+  </entry>
+  <entry>
     <id>https://namandhakad712.github.io/Mirage/changelog.html#0.3.0</id>
     <title>0.3.0</title>
     <link rel="alternate" href="https://namandhakad712.github.io/Mirage/changelog.html"/>

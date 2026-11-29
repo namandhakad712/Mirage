@@ -221,6 +221,13 @@ func (wh WebhookConfig) anySet() bool {
 // including explicit false booleans, win) and a template for starter files.
 // Default is not valid as-is: DashboardToken is empty because no default
 // secret exists, and Validate rejects it.
+// DefaultProtectedRoutes returns the canon protected-route list (spec
+// SIGNALS.md I4); the CLI prints it so a starter config's inherited
+// decision surface is named, not silent.
+func DefaultProtectedRoutes() []string {
+	return slices.Clone(defaultProtectedRoutes)
+}
+
 func Default() *Config {
 	return &Config{
 		Mode:            ModeLook,

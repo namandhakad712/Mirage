@@ -1,5 +1,5 @@
 import type { Catalog } from "./generated/data.js";
-export declare const SPEC_VERSION = "1.1.0";
+export declare const SPEC_VERSION = "1.1.1";
 export type SignalId = "scanner_path" | "decoy_hit" | "decoy_lead_follow" | "honeytoken_use" | "path_enumeration" | "ua_suspicious" | "ua_rotation" | "no_cookie_persistence" | "headers_sparse" | "ua_missing" | "tooling_curl";
 export type SignalClass = "high" | "medium";
 export interface Signal {
@@ -89,9 +89,12 @@ export declare class Engine {
     private isVerifiedBot;
     private matchesScanner;
     /**
-     * Protected routes (I4): exact match, or prefix match when the route is a
-     * directory form ("/wp-admin/", "/api/") or the path extends it with a
-     * segment ("/wp-login.php/…"). "/checkout2" does NOT match "/checkout".
+     * Protected routes (I4, §3.3): EXACT on the normalized path — except an
+     * entry ending in "/" is a directory prefix and matches everything
+     * under it ("/api/" protects "/api/v1/auth", v05/v19). A non-slash
+     * entry matches only itself: "/wp-login.php/extra" is NOT protected
+     * (config.IsProtected semantics; pinned by v26). "/checkout2" does not
+     * match "/checkout".
      */
     private isProtected;
     /** Unknown = not "/", not protected, not a scanner path, not a decoy, not a catalog lead (§4.5 + canon 4). */

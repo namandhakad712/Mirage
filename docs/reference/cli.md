@@ -157,8 +157,9 @@ to its spec revision.
 - `--config` is required on `serve`, `doctor`, `posture` and `replay`;
   on `init` it selects the file to write (default `mirage.yaml`);
   `version` accepts none.
-- An unknown flag or subcommand is an error (exit 1), matching the
-  fail-closed-at-boot discipline of the config loader.
+- An unknown flag or subcommand is a usage error (exit 2, printed with
+  the usage text), matching the fail-closed-at-boot discipline of the
+  config loader.
 - Machine consumers should read the [agent
   page]({{ site.baseurl }}/agent/) for the full machine-readable
   surface.

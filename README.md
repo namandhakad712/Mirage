@@ -69,7 +69,7 @@ command above is documented — with what was actually verified — in the
 ```sh
 mirage init                                   # writes mirage.yaml with a generated token
 mirage serve --config mirage.yaml --upstream http://127.0.0.1:9000
-curl http://127.0.0.1:8080/.env               # your origin's answer, mirrored and scored
+curl http://127.0.0.1:8080/.env               # your origin's answer, mirrored — loopback is never scored (I6)
 ```
 
 The [quickstart](https://namandhakad712.github.io/Mirage/deploy/quickstart.html)
@@ -88,12 +88,12 @@ engine.decide({ method: "GET", path: "/.env", clientIp: "203.0.113.7",
 ```
 
 ```python
-from mirage_shield_engine import Engine, default_rules
+from mirage_shield_engine import Engine, Request, default_rules
 
 engine = Engine(default_rules())
-engine.decide(method="GET", path="/.env", client_ip="203.0.113.7",
-              user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
-              ts_ms=1_780_000_000_000, allowlisted=False)
+engine.decide(Request(method="GET", path="/.env", client_ip="203.0.113.7",
+                      user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
+                      ts_ms=1_780_000_000_000, allowlisted=False))
 # -> Decision(verdict="decoy_route", score=25, signals=[scanner_path])
 ```
 
@@ -128,8 +128,8 @@ config change; moving down is deleting one line.
 <img src="https://raw.githubusercontent.com/namandhakad712/Mirage/main/docs/assets/img/decision-path.svg" width="100%" alt="The Mirage decision path: a request is normalized, scored by eleven deterministic signals, mapped onto a five-rung verdict ladder, and only in protect mode acted on. Fail-open, local-only, opt-in enforcement, deterministic.">
 
 Two implementations, one spec: the Go core and the TypeScript worker must
-produce identical verdicts on the shared golden vectors — 23 hand-computed
-cases, 74 requests — and CI fails on any divergence. The eleven signals:
+produce identical verdicts on the shared golden vectors — 27 hand-computed
+cases, 100 requests — and CI fails on any divergence. The eleven signals:
 
 | Signal | Weight | Class | Fires when |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ only the request's own score and class pick the rung.
 | `internal/config` | Strict YAML site config: fail-closed unknown-key rejection, every policy bound, the loopback dashboard-token requirement (I9, I11). |
 | `internal/store` | SQLite (WAL) and in-memory stores behind one interface; versioned schema with safe migration. |
 | `internal/events` | Bounded event queue: emission never blocks the hot path (I3); the worker's ring buffer drops the oldest instead. |
-| `internal/detect` | The SIGNALS v1.1.0 decision engine: deterministic scoring, verdict ladder, gating rules; the golden-vector parity target. |
+| `internal/detect` | The SIGNALS v1.1.1 decision engine: deterministic scoring, verdict ladder, gating rules; the golden-vector parity target. |
 | `internal/decoy` | The decoy data layer: strict catalog loader, deterministic renderer, pollution suite (I8, I12–I14). |
 | `internal/enforce` | The verdict gatekeeper: per-verdict budgets and the global kill switch (I5, I9). |
 | `internal/connectors` | Denyfile, webhook, CrowdSec LAPI and Cloudflare adapters behind one retry envelope. |
@@ -214,18 +214,18 @@ tools/               vector generator, docs-site sync + integrity gates
 ## Status
 
 All components shipped and gated; the current release is
-[v0.3.0](https://github.com/namandhakad712/Mirage/releases) — the Python
+[v0.3.1](https://github.com/namandhakad712/Mirage/releases) — the Python
 engine port, the cross-engine fuzz harness, three inter-implementation
 divergences found and spec-pinned, a self-contained `go install` binary,
 and a first-time-operator usability pass. What exists now:
 
 - The constitution: fifteen invariants, charter, claims policy, known
   limits, ADRs.
-- The normative specs (SIGNALS v1.1.0, adapter protocol v1, decoy catalog
-  v1), the shared data files, and the golden vectors — 23 cases / 74
+- The normative specs (SIGNALS v1.1.1, adapter protocol v1, decoy catalog
+  v1), the shared data files, and the golden vectors — 27 cases / 74
   requests, hand-computed and machine cross-checked, plus a 720-request
-  seeded fuzz corpus the Go, TypeScript and Python engines must answer
-  identically.
+  seeded fuzz corpus — run over four seeds in CI — that the Go,
+  TypeScript and Python engines must answer identically.
 - The Go core: model, config, store, events, enforce and connectors,
   race-tested; the SIGNALS engine and the decoy data layer; the edge
   middleware and the `mirage` CLI with `--json` machine output.

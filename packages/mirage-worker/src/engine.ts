@@ -1,4 +1,4 @@
-// Mirage decision engine — the TypeScript port of spec/SIGNALS.md v1.1.0.
+// Mirage decision engine — the TypeScript port of spec/SIGNALS.md v1.1.1.
 //
 // This module mirrors the Go core engine semantics EXACTLY: the golden
 // vectors (spec/golden-vectors/vectors.json) are the conformance gate and any
@@ -10,7 +10,7 @@ import { sha256Hex } from "./sha256.js";
 import { CATALOG, PROTECTED_ROUTES, SCANNER_PATHS, UA_SUSPICIOUS, UA_VERIFIED_BOTS } from "./generated/data.js";
 import type { Catalog, CatalogEntry } from "./generated/data.js";
 
-export const SPEC_VERSION = "1.1.0";
+export const SPEC_VERSION = "1.1.1";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -264,17 +264,23 @@ export class Engine {
     const state = this.stateFor(sessionKey, req.tsMs);
     const cumBefore = state.cumulativeScore;
 
-    // --- session bookkeeping, then window pruning (SIGNALS §7) ---
+    // --- session bookkeeping, then window pruning (SIGNALS §7: windows
+    //     keep only entries inside their trailing window, pruned after
+    //     EVERY request — not only when this request contributes to the
+    //     window; a stale entry otherwise turns into a phantom
+    //     ua_rotation or path_enumeration hundreds of seconds later,
+    //     pinned by v24/v25). The cookie flag is recorded after signal
+    //     evaluation (§6.3 canon: a cookie on the current request does
+    //     not gate no_cookie_persistence — pinned by v27). ---
     state.requestCount += 1;
-    if (req.hasCookie) state.cookieEver = true;
     if (req.userAgent !== "") {
       state.uaSeen.push({ value: req.userAgent, ts: req.tsMs });
-      pruneWindow(state.uaSeen, req.tsMs, this.rules.uaWindowMs);
     }
+    pruneWindow(state.uaSeen, req.tsMs, this.rules.uaWindowMs);
     if (this.isUnknownPath(normPath)) {
       state.unknownPaths.push({ value: normPath, ts: req.tsMs });
-      pruneWindow(state.unknownPaths, req.tsMs, this.rules.enumWindowMs);
     }
+    pruneWindow(state.unknownPaths, req.tsMs, this.rules.enumWindowMs);
 
     // --- signals, in table order 1→11 (SIGNALS §4). A later signal may
     //     read, but never change, the outcome of an earlier one. ---
@@ -319,9 +325,11 @@ export class Engine {
 
     // 8. no_cookie_persistence (SIG-108, gated §6.3): fires only in an
     //    otherwise-clean session — request count >= 5 including this request
-    //    (canon 5), never a cookie (this one included), cumulative score 0
-    //    before this request, and none of signals 1-7 fired (canon 2).
-    //    headers_sparse / ua_missing / tooling_curl may co-fire with it.
+    //    (canon 5), never a cookie in the session's history BEFORE this
+    //    request (canon: this request's own cookie does not gate it,
+    //    pinned by v27), cumulative score 0 before this request, and none
+    //    of signals 1-7 fired (canon 2). headers_sparse / ua_missing /
+    //    tooling_curl may co-fire with it.
     const predecessorsFired = fired[0] || fired[1] || fired[2] || fired[3] || fired[4] || fired[5] || fired[6];
     fired[7] = state.requestCount >= 5 && !state.cookieEver && cumBefore === 0 && !predecessorsFired;
 
@@ -360,6 +368,7 @@ export class Engine {
 
     // --- record ---
     state.cumulativeScore += requestScore;
+    if (req.hasCookie) state.cookieEver = true;
     // Canon decision 6: decoy serving (lead registration + honeytoken
     // minting) happens only on decoy_route; throttle and ban do not serve.
     if (verdict === "decoy_route" && decoyEntry !== null) {
@@ -427,16 +436,17 @@ export class Engine {
   }
 
   /**
-   * Protected routes (I4): exact match, or prefix match when the route is a
-   * directory form ("/wp-admin/", "/api/") or the path extends it with a
-   * segment ("/wp-login.php/…"). "/checkout2" does NOT match "/checkout".
+   * Protected routes (I4, §3.3): EXACT on the normalized path — except an
+   * entry ending in "/" is a directory prefix and matches everything
+   * under it ("/api/" protects "/api/v1/auth", v05/v19). A non-slash
+   * entry matches only itself: "/wp-login.php/extra" is NOT protected
+   * (config.IsProtected semantics; pinned by v26). "/checkout2" does not
+   * match "/checkout".
    */
   private isProtected(normPath: string): boolean {
     for (const route of this.rules.protectedRoutes) {
       if (normPath === route) return true;
-      if (normPath.startsWith(route) && (route.endsWith("/") || normPath[route.length] === "/")) {
-        return true;
-      }
+      if (route.endsWith("/") && normPath.startsWith(route)) return true;
     }
     return false;
   }

@@ -31,7 +31,7 @@ from .data import CatalogHoneytoken, CatalogPersona
 from .engine import SPEC_VERSION, Decision, Engine, Request, Rules, Signal
 from .engine import default_rules, mint_honeytoken, normalize_path, session_key_for
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 __all__ = [
     "SPEC_VERSION",

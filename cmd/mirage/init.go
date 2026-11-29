@@ -5,6 +5,9 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"strings"
+
+	"github.com/namandhakad712/Mirage/internal/config"
 )
 
 // starterConfig is the file `mirage init` writes: the minimal set of keys a
@@ -73,6 +76,11 @@ func cmdInit(args []string) int {
 
 	fmt.Fprintf(stdout, "mirage init: wrote %s\n", *cfgPath)
 	fmt.Fprintf(stdout, "dashboard token: generated (64 hex chars, crypto/rand)\n")
+	// The starter names only mode + token, so the effective config is
+	// otherwise defaults; name the ones that shape decisions, so "two
+	// decisions" is not quietly "two decisions plus inherited routes".
+	fmt.Fprintf(stdout, "defaults in effect: protected routes %s (canon, spec/SIGNALS.md)\n", strings.Join(config.DefaultProtectedRoutes(), ", "))
+	fmt.Fprintf(stdout, "                 (see mirage.example.yaml for the full surface and how to override each)\n")
 	fmt.Fprintf(stdout, "next steps:\n")
 	fmt.Fprintf(stdout, "  mirage doctor  --config %s\n", *cfgPath)
 	fmt.Fprintf(stdout, "  mirage posture --config %s\n", *cfgPath)

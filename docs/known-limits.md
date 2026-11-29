@@ -9,7 +9,7 @@ Before anyone else says "but it didn't stop X": here is what Mirage cannot
 do. This page is a feature, not an apology. It grows only by adding
 measured honesty — the first tagged release is
 [v0.1.0](https://github.com/namandhakad712/Mirage/releases/tag/v0.1.0);
-work since then tracks under `[Unreleased]` in the
+every release since then has its own entry in the
 [changelog]({{ site.baseurl }}/changelog.html).
 
 ## Detection limits
@@ -48,8 +48,14 @@ work since then tracks under `[Unreleased]` in the
 - **Bans are single-address and short by default** (minutes to hours), never
   a range. Attackers behind rotating infrastructure come back; that is the
   price of never banning an innocent shared address (I15).
-- **Tor and VPN exits are tagged, not banned** unless the owner chooses
-  otherwise.
+- **The Worker cannot count Host.** The Cloudflare runtime does not
+  expose the `Host` header, so the edge port's `header_count` is one
+  lower than the Go edge's for the same request — a request that just
+  clears `headers_sparse` upstream can fire it at the edge. See the
+  worker's boundary doc.
+- **No Tor or VPN exit detection ships in v1.** Bans are address-scoped
+  only; a rotating-infrastructure attacker simply returns. A tag-only
+  Tor/VPN policy is future work, not a present claim.
 - **Ban budgets trade coverage for safety.** When a budget is exceeded the
   site drops back to observe-only behavior automatically. This can under-enforce during a
   deliberate flood. A bug that bans the world is worse than an attacker who

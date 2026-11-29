@@ -13,7 +13,7 @@ engines:
 
 and requires verdict, cumulative score, fired-signal list (in evaluation
 order) and reason code to be IDENTICAL on every request. The golden
-vectors pin 74 hand-computed requests; this gate holds the same
+vectors pin 100 hand-computed requests; this gate holds the same
 agreement on arbitrary traffic in between. Any divergence is a spec bug
 by definition: three implementations wrote the same behavior only if
 the behavior is actually specified.

@@ -14,9 +14,8 @@
 //     the Go core owns the trusted-proxy walk, so this adapter resolves the
 //     client with model.ClientIPFrom over RemoteAddr and X-Forwarded-For
 //     (I6) and reports TrustedPeer alongside (ADAPTER-PROTOCOL section 2).
-//   - Header hygiene: the worker stamps Cache-Control and X-Mirage-Ban-Ttl
-//     on its throttle/ban answers; this adapter adds NOTHING beyond the
-//     action contract (Retry-After on throttle). A response header naming
+//   - Header hygiene: the worker stamps nothing beyond the action
+//     contract (Retry-After on throttle), and neither does this adapter. A response header naming
 //     Mirage is a public marker — exactly what ADR-0001 forbids — and the
 //     smallest possible header set is the cheapest disguise.
 //

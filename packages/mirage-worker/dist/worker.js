@@ -129,7 +129,12 @@ function toEngineRequest(request, tsMs) {
     const q = path.indexOf("?");
     const query = q === -1 ? "" : path.slice(q + 1);
     // header_count contract: ALL request headers of the incoming request,
-    // including Host and User-Agent (SIGNALS §1).
+    // including Host (SIGNALS §1). KNOWN REDUCTION: the Workers runtime does
+    // not expose Host on the incoming Headers object, so this count is
+    // systematically one lower than the Go edge adapter's for the same
+    // request — a request the Go core sees with 4 headers (no SIG-109) can
+    // fire headers_sparse here. Documented in the boundary doc and
+    // known-limits; the engine contract itself is unchanged.
     let headerCount = 0;
     request.headers.forEach(() => {
         headerCount++;

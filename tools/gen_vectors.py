@@ -4,7 +4,7 @@ hand-computed derivation document.
 
 Two sources of truth cross-check each other:
 
-  1. The expectations below are HAND-COMPUTED from spec/SIGNALS.md v1.1.0
+  1. The expectations below are HAND-COMPUTED from spec/SIGNALS.md v1.1.1
      (the arithmetic is written out in each case's `notes`).
   2. The reference engine in this file implements the spec independently.
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-SPEC_VERSION = "1.1.0"
+SPEC_VERSION = "1.1.1"
 PROTOCOL_VERSION = "1"
 
 # ---------------------------------------------------------------------------
@@ -88,7 +88,7 @@ UA_ROTATION_THRESHOLD = 4
 BAN_TTL_MS = 1_800_000
 
 # ---------------------------------------------------------------------------
-# Reference engine (spec/SIGNALS.md v1.1.0)
+# Reference engine (spec/SIGNALS.md v1.1.1)
 # ---------------------------------------------------------------------------
 
 def session_key(ip: str) -> str:
@@ -124,7 +124,12 @@ def is_scanner(path: str) -> bool:
     return any(_strip_slash(path) == _strip_slash(e) for e in SCANNER_PATHS)
 
 def is_protected(path: str) -> bool:
-    return any(path == p or path.startswith(p) for p in PROTECTED_ROUTES)
+    """Section 3.3: EXACT on the normalized path, except an entry ending
+    in "/" is a directory prefix (matches everything under it). A
+    non-slash entry matches only itself: /wp-login.php/extra is NOT
+    protected (config.IsProtected semantics; pinned by v26)."""
+    return any(path == p or (p.endswith("/") and path.startswith(p))
+               for p in PROTECTED_ROUTES)
 
 def is_decoy(path: str) -> bool:
     return path in DECOY_PATHS
@@ -611,6 +616,69 @@ case("v23-trailing-slash", "203.0.113.32",
      [E(["scanner_path"], "tag", 25, "SIG-101"),
       E([], "tag", 25, "SIG-000"),
       E(["scanner_path"], "tag", 50, "SIG-101")])
+
+case("v24-stale-ua-window", "203.0.113.33",
+     "Pins section 7 window pruning: windows are pruned after EVERY "
+     "request, not only when the current request contributes. reqs 1-4: "
+     "four distinct clean browser UAs (never scored — rotation alone "
+     "never fires, section 6.2). req5 arrives 310 s later — beyond the "
+     "300 s window — with an empty UA and 2 headers on /.env: the four "
+     "stale UAs are OUTSIDE the window, the current UA is empty, so "
+     "ua_rotation must NOT fire (the TS/Python ports kept the stale "
+     "entries and turned this into ban 65). scanner_path 25 + "
+     "headers_sparse 10 + ua_missing 10 = 45 -> throttle.",
+     [R("GET", "/about", T0, ua="Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0", headers=9, cookie=True),
+      R("GET", "/about", T0 + 1000, ua="Mozilla/5.0 (Windows NT 10.0) Chrome/125.0", headers=9, cookie=True),
+      R("GET", "/pricing", T0 + 2000, ua="Mozilla/5.0 (Macintosh) Safari/605.1", headers=9, cookie=True),
+      R("GET", "/blog", T0 + 3000, ua="Firefox/127.0", headers=9, cookie=True),
+      R("GET", "/.env", T0 + 310_000, ua="", headers=2)],
+     [E([], "observe", 0, "SIG-000"),
+      E([], "observe", 0, "SIG-000"),
+      E([], "observe", 0, "SIG-000"),
+      E([], "observe", 0, "SIG-000"),
+      E(["scanner_path", "headers_sparse", "ua_missing"], "throttle", 45, "SIG-101")])
+
+case("v25-stale-enum-window", "203.0.113.34",
+     "Same section 7 pin for the enumeration window: reqs 1-7 walk "
+     "seven distinct unknown paths (below the threshold of 8); req8 "
+     "arrives 70 s later — beyond the 60 s window — on an eighth "
+     "unknown path: the seven stale entries are gone, the count is 1, "
+     "path_enumeration must NOT fire. Clean requests with cookies "
+     "throughout: all observe.",
+     [R("GET", f"/u{i}", T0 + i * 1000, headers=9, cookie=True) for i in range(1, 8)]
+     + [R("GET", "/u8", T0 + 70_000, headers=9, cookie=True)],
+     [E([], "observe", 0, "SIG-000") for _ in range(8)])
+
+case("v26-protected-extension", "203.0.113.35",
+     "Pins the section 3.3 protected-route semantics: a non-slash "
+     "entry matches EXACTLY. /wp-login.php/a1..a8 are NOT protected "
+     "(and not scanner, decoy or lead) -> they count as unknown paths "
+     "for enumeration. Eight requests, empty UA, 2 headers: reqs 1-7 "
+     "score headers_sparse 10 + ua_missing 10 = 20 -> tag (cumulative "
+     "20..140); req8's eighth distinct unknown fires "
+     "path_enumeration: 25 + 10 + 10 = 45 -> throttle, cumulative 185. "
+     "Had /wp-login.php/extra been protected (the TS/Python prefix "
+     "reading), the paths would not be unknown and the final verdict "
+     "would be tag 160.",
+     [R("GET", f"/wp-login.php/a{i}", T0 + i * 1000, ua="", headers=2)
+      for i in range(1, 9)],
+     [E(["headers_sparse", "ua_missing"], "tag", 20 * i, "SIG-109")
+      for i in range(1, 8)]
+     + [E(["path_enumeration", "headers_sparse", "ua_missing"],
+          "throttle", 185, "SIG-105")])
+
+case("v27-cookie-present-gate", "203.0.113.36",
+     "Pins the section 6.3 cookie gate: no_cookie_persistence reads "
+     "the session's history BEFORE this request's own cookie is "
+     "recorded — a cookie on the current request does not gate it. "
+     "reqs 1-4: clean cookieless browsing (unknown paths, below every "
+     "threshold). req5 presents a cookie for the first time: count "
+     "5 >= 5, cookie_ever still false at evaluation time, cumulative "
+     "0, nothing else fired -> no_cookie_persistence 15 -> tag.",
+     [R("GET", f"/p{i}", T0 + i * 1000, headers=9) for i in range(1, 5)]
+     + [R("GET", "/p5", T0 + 5000, headers=9, cookie=True)],
+     [E([], "observe", 0, "SIG-000") for _ in range(4)]
+     + [E(["no_cookie_persistence"], "tag", 15, "SIG-108")])
 
 # ---------------------------------------------------------------------------
 # Cross-check reference engine against the hand-computed expectations

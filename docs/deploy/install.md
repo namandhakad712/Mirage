@@ -27,7 +27,7 @@ the repository itself, so the proxy resolves it straight from the tag.
 npm install github:namandhakad712/Mirage
 ```
 
-Installs `@mirage-shield/engine`: the SIGNALS v1.1.0 decision engine —
+Installs `@mirage-shield/engine`: the SIGNALS v1.1.1 decision engine —
 eleven deterministic signals, the verdict ladder, decoy routing — with
 zero runtime dependencies and TypeScript declarations included. The
 built `dist/` ships in the repository, so the package installs with
@@ -90,17 +90,17 @@ works from any directory (verified from a bare one: `doctor` 6/6,
 pip install git+https://github.com/namandhakad712/Mirage#subdirectory=packages/mirage-python
 ```
 
-Installs `mirage-shield-engine` — the same SIGNALS v1.1.0 decision
+Installs `mirage-shield-engine` — the same SIGNALS v1.1.1 decision
 engine, zero runtime dependencies, Python 3.9+:
 
 ```python
-from mirage_shield_engine import Engine, default_rules
+from mirage_shield_engine import Engine, Request, default_rules
 
 engine = Engine(default_rules())
 decision = engine.decide(
-    method="GET", path="/.env", client_ip="203.0.113.7",
-    user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
-    ts_ms=1_780_000_000_000, allowlisted=False,
+    Request(method="GET", path="/.env", client_ip="203.0.113.7",
+            user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
+            ts_ms=1_780_000_000_000, allowlisted=False)
 )
 # decision.verdict == "decoy_route", decision.score == 25
 ```
@@ -140,9 +140,9 @@ was verified — not before.
 
 | What | Version |
 | --- | --- |
-| Current release | v0.3.0 |
-| Signal spec | SIGNALS v1.1.0 |
+| Current release | v0.3.1 |
+| Signal spec | SIGNALS v1.1.1 |
 | Adapter protocol | v1 |
 | Decoy catalog | v1 |
-| Golden vectors | 23 cases, 74 requests |
+| Golden vectors | 27 cases, 100 requests |
 | Licenses | AGPL-3.0 (Go core) · Apache-2.0 (Worker, engine package) |

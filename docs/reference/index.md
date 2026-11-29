@@ -43,7 +43,7 @@ the recorded version and regenerate the golden vectors:
 | `spec/SIGNALS.md` | 1.1.0 | The 11 signals, weights, classes, gating, the verdict ladder, session semantics. |
 | `spec/ADAPTER-PROTOCOL.md` | 1 | The DecisionRequest / Decision / Event contract, deadlines, fail-open, conformance. |
 | `spec/DECOY-CATALOG.md` | 1 | The catalog format, personas, template slots, honeytoken formats, the pollution suite. |
-| `spec/golden-vectors/` | — | The executable contract: 23 cases / 74 requests, plus the render fixture. |
+| `spec/golden-vectors/` | — | The executable contract: 27 cases / 100 requests, plus the render fixture. |
 
 For prose that explains rather than enumerates, start at the
 [guide index]({{ site.baseurl }}/guide/). For machine-readable

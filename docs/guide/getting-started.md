@@ -17,8 +17,8 @@ page covers the Go core and its CLI.
 
 - **git** and **GNU make**.
 - **Go 1.23 or newer** — the module pins `go 1.23.0`.
-- **Python 3 with PyYAML** — only for the golden-vector gate
-  (`tools/gen_vectors.py` imports `yaml`).
+- **Python 3 with PyYAML** — for the golden-vector and documentation
+  gates (`tools/gen_vectors.py` and the docs-site checks import `yaml`).
 - **Node 20 or newer and npm** — only for the worker package; no Go gate
   needs network access.
 
@@ -161,8 +161,9 @@ The token also rides as `Authorization: Bearer ...`. `/api/events` returns
 recorded decisions; each event carries `ts_ms`, `session_key`, `method`,
 `path` and the full decision — signals, request score, cumulative score,
 verdict, reason code. The other endpoints are `/api/status`,
-`/api/sessions` and `/api/bans`. Reason codes render in plain English from
-`data/reason-texts.txt` (I10).
+`/api/sessions` and `/api/bans`. The API returns the raw reason codes
+(`SIG-101` and friends); the plain-English renderings in
+`data/reason-texts.txt` are the browser playground's, not the API's.
 
 Where events go: emission is a bounded queue write that never blocks a
 request (I3); a drainer moves them into the store — SQLite in WAL mode at

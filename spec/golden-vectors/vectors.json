@@ -1,5 +1,5 @@
 {
- "spec_version": "1.1.0",
+ "spec_version": "1.1.1",
  "protocol_version": "1",
  "policy": {
   "protected_routes": [
@@ -1380,6 +1380,437 @@
      "verdict": "tag",
      "score": 50,
      "reason_code": "SIG-101"
+    }
+   ]
+  },
+  {
+   "id": "v24-stale-ua-window",
+   "client_ip": "203.0.113.33",
+   "allowlisted_ips": [],
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/about",
+     "ts_ms": 1780000000000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/about",
+     "ts_ms": 1780000001000,
+     "user_agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/125.0",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/pricing",
+     "ts_ms": 1780000002000,
+     "user_agent": "Mozilla/5.0 (Macintosh) Safari/605.1",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/blog",
+     "ts_ms": 1780000003000,
+     "user_agent": "Firefox/127.0",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/.env",
+     "ts_ms": 1780000310000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    }
+   ],
+   "expected": [
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [
+      "scanner_path",
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "throttle",
+     "score": 45,
+     "reason_code": "SIG-101"
+    }
+   ]
+  },
+  {
+   "id": "v25-stale-enum-window",
+   "client_ip": "203.0.113.34",
+   "allowlisted_ips": [],
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/u1",
+     "ts_ms": 1780000001000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/u2",
+     "ts_ms": 1780000002000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/u3",
+     "ts_ms": 1780000003000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/u4",
+     "ts_ms": 1780000004000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/u5",
+     "ts_ms": 1780000005000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/u6",
+     "ts_ms": 1780000006000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/u7",
+     "ts_ms": 1780000007000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    },
+    {
+     "method": "GET",
+     "path": "/u8",
+     "ts_ms": 1780000070000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    }
+   ],
+   "expected": [
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    }
+   ]
+  },
+  {
+   "id": "v26-protected-extension",
+   "client_ip": "203.0.113.35",
+   "allowlisted_ips": [],
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/wp-login.php/a1",
+     "ts_ms": 1780000001000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/wp-login.php/a2",
+     "ts_ms": 1780000002000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/wp-login.php/a3",
+     "ts_ms": 1780000003000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/wp-login.php/a4",
+     "ts_ms": 1780000004000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/wp-login.php/a5",
+     "ts_ms": 1780000005000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/wp-login.php/a6",
+     "ts_ms": 1780000006000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/wp-login.php/a7",
+     "ts_ms": 1780000007000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/wp-login.php/a8",
+     "ts_ms": 1780000008000,
+     "user_agent": "",
+     "header_count": 2,
+     "has_cookie": false
+    }
+   ],
+   "expected": [
+    {
+     "signals": [
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "tag",
+     "score": 20,
+     "reason_code": "SIG-109"
+    },
+    {
+     "signals": [
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "tag",
+     "score": 40,
+     "reason_code": "SIG-109"
+    },
+    {
+     "signals": [
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "tag",
+     "score": 60,
+     "reason_code": "SIG-109"
+    },
+    {
+     "signals": [
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "tag",
+     "score": 80,
+     "reason_code": "SIG-109"
+    },
+    {
+     "signals": [
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "tag",
+     "score": 100,
+     "reason_code": "SIG-109"
+    },
+    {
+     "signals": [
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "tag",
+     "score": 120,
+     "reason_code": "SIG-109"
+    },
+    {
+     "signals": [
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "tag",
+     "score": 140,
+     "reason_code": "SIG-109"
+    },
+    {
+     "signals": [
+      "path_enumeration",
+      "headers_sparse",
+      "ua_missing"
+     ],
+     "verdict": "throttle",
+     "score": 185,
+     "reason_code": "SIG-105"
+    }
+   ]
+  },
+  {
+   "id": "v27-cookie-present-gate",
+   "client_ip": "203.0.113.36",
+   "allowlisted_ips": [],
+   "requests": [
+    {
+     "method": "GET",
+     "path": "/p1",
+     "ts_ms": 1780000001000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/p2",
+     "ts_ms": 1780000002000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/p3",
+     "ts_ms": 1780000003000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/p4",
+     "ts_ms": 1780000004000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": false
+    },
+    {
+     "method": "GET",
+     "path": "/p5",
+     "ts_ms": 1780000005000,
+     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+     "header_count": 9,
+     "has_cookie": true
+    }
+   ],
+   "expected": [
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [],
+     "verdict": "observe",
+     "score": 0,
+     "reason_code": "SIG-000"
+    },
+    {
+     "signals": [
+      "no_cookie_persistence"
+     ],
+     "verdict": "tag",
+     "score": 15,
+     "reason_code": "SIG-108"
     }
    ]
   }

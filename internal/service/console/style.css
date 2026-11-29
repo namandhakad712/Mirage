@@ -124,6 +124,7 @@ html, body {
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 999px; margin: 0 4px 0 0; }
 .dot.ok { background: var(--v-decoy); }
 .dot.bad { background: var(--v-ban); }
+.dot.unknown { background: var(--v-observe); }
 .cname { font-size: 11px; margin-right: 10px; }
 
 /* ---- cards + grid ---- */

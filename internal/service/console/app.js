@@ -158,8 +158,12 @@
       box.appendChild(el("span", null, "none configured"));
     } else {
       st.connectors.forEach(function (c) {
-        box.appendChild(el("span", "dot " + (c.healthy ? "ok" : "bad")));
-        box.appendChild(el("span", "cname", c.name));
+        // checked_at_ms == 0 means the connector has never been probed —
+        // inert outside protect, not failing. A red dot there would say
+        // "broken" about something that was simply never called.
+        var neverProbed = !c.checked_at_ms;
+        box.appendChild(el("span", "dot " + (neverProbed ? "unknown" : (c.healthy ? "ok" : "bad"))));
+        box.appendChild(el("span", "cname", c.name + (neverProbed ? " (not probed — inert in this mode)" : "")));
       });
     }
     if (st.store && st.store.corrupt_rows_skipped !== null && st.store.corrupt_rows_skipped !== undefined) {

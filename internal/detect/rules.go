@@ -1,6 +1,7 @@
 package detect
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -19,17 +20,20 @@ type fileReader func(path string) ([]byte, error)
 
 func readFileDisk(path string) ([]byte, error) { return os.ReadFile(path) }
 
-// readFileChained reads from the working directory first; only when that
-// misses does it try the fallback FS. Absolute or escaping paths (a
-// custom catalog outside the tree) never hit the snapshot: their disk
-// error is the honest answer.
+// readFileChained reads from the working directory first; only a file
+// that is ABSENT there comes from the fallback FS. Absolute or escaping
+// paths (a custom catalog outside the tree) never hit the snapshot: their
+// disk error is the honest answer. A file that EXISTS but cannot be read
+// (EACCES) fails closed instead of falling back: silently scoring with
+// the release defaults while the operator believes their override is
+// active is the worst outcome for a security control (R13 audit).
 func readFileChained(fallback fs.FS) fileReader {
 	return func(path string) ([]byte, error) {
 		data, err := os.ReadFile(path)
 		if err == nil {
 			return data, nil
 		}
-		if !fs.ValidPath(path) {
+		if !errors.Is(err, fs.ErrNotExist) || !fs.ValidPath(path) {
 			return nil, err
 		}
 		if fb, ferr := fs.ReadFile(fallback, path); ferr == nil {
@@ -147,6 +151,24 @@ func LoadRules(dataDir, catalogPath string, protectedRoutes []string) (Rules, er
 // from fsys (the release's embedded data, see the repository root
 // assets.go). Operators overriding a list on disk keep their override.
 func LoadRulesFS(fallback fs.FS, dataDir, catalogPath string, protectedRoutes []string) (Rules, error) {
+	// The three list files are all-or-nothing: a partial data/ directory
+	// would mix operator overrides with release defaults per file — an
+	// effective rule set matching no single source — so it is a boot
+	// error naming both sides (R13 audit finding).
+	lists := []string{"scanner-paths.txt", "ua-suspicious.txt", "ua-verified-bots.txt"}
+	var present, missing []string
+	for _, name := range lists {
+		if _, err := os.Stat(filepath.Join(dataDir, name)); err == nil {
+			present = append(present, name)
+		} else {
+			missing = append(missing, name)
+		}
+	}
+	if len(present) > 0 && len(missing) > 0 {
+		return Rules{}, fmt.Errorf(
+			"detect: partial data dir %s: present [%s], missing [%s] — the embedded snapshot is never mixed with local files; complete the directory or remove it",
+			dataDir, strings.Join(present, ", "), strings.Join(missing, ", "))
+	}
 	return loadRules(readFileChained(fallback), dataDir, catalogPath, protectedRoutes)
 }
 

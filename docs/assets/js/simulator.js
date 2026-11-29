@@ -4,8 +4,8 @@
  * The engine half of this file is a line-by-line port of internal/detect
  * (spec/SIGNALS.md v1.1.0) to dependency-free JavaScript. It is the SAME
  * code the page runs and the parity harness replays: tools/check_simulator.mjs
- * feeds all 23 golden vector cases (spec/golden-vectors/vectors.json,
- * 68 requests) through decide() and fails CI on any divergence from the
+ * feeds all 27 golden vector cases (spec/golden-vectors/vectors.json,
+ * 100 requests) through decide() and fails CI on any divergence from the
  * hand-computed expectations. Every threshold below is normative — do not
  * tune one here without bumping the spec and regenerating the vectors.
  *
@@ -29,8 +29,8 @@
  *   - the protected-route cap never promotes: an observe stays observe,
  *     only decoy_route/throttle/ban come down to tag — except
  *     honeytoken_use, which still bans (v22).
- *   - normalization drops trailing slashes ("/a/" scores as "/a"), so
- *     distinct-unknown-path counting joins them.
+ *   - a trailing slash is preserved ("/a/" is a distinct path from
+ *     "/a"); only scanner-list matching is slash-insensitive (v23).
  */
 
 /* ------------------------------------------------------------------ *

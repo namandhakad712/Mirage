@@ -42,8 +42,8 @@ func TestRenderGoldenVectors(t *testing.T) {
 	if err := json.Unmarshal(raw, &g); err != nil {
 		t.Fatalf("parse renders.json: %v", err)
 	}
-	if g.SpecVersion != "1.1.0" {
-		t.Fatalf("renders.json spec_version = %q, want 1.1.0", g.SpecVersion)
+	if g.SpecVersion != "1.1.1" {
+		t.Fatalf("renders.json spec_version = %q, want 1.1.1", g.SpecVersion)
 	}
 	if len(g.Sessions) != len(goldenSessions) {
 		t.Fatalf("sessions = %v, want %v", g.Sessions, goldenSessions)
@@ -103,7 +103,7 @@ func TestRegenRenderGolden(t *testing.T) {
 	}
 	c, _ := loadReal(t)
 	g := renderGoldenFile{
-		SpecVersion:         "1.1.0",
+		SpecVersion:         "1.1.1",
 		DecoyCatalogVersion: c.CatalogVersion,
 		Sessions:            goldenSessions,
 		Entries:             map[string]map[string]string{},

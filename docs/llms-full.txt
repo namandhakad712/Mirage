@@ -90,8 +90,8 @@ page covers the Go core and its CLI.
 
 - **git** and **GNU make**.
 - **Go 1.23 or newer** — the module pins `go 1.23.0`.
-- **Python 3 with PyYAML** — only for the golden-vector gate
-  (`tools/gen_vectors.py` imports `yaml`).
+- **Python 3 with PyYAML** — for the golden-vector and documentation
+  gates (`tools/gen_vectors.py` and the docs-site checks import `yaml`).
 - **Node 20 or newer and npm** — only for the worker package; no Go gate
   needs network access.
 
@@ -234,8 +234,9 @@ The token also rides as `Authorization: Bearer ...`. `/api/events` returns
 recorded decisions; each event carries `ts_ms`, `session_key`, `method`,
 `path` and the full decision — signals, request score, cumulative score,
 verdict, reason code. The other endpoints are `/api/status`,
-`/api/sessions` and `/api/bans`. Reason codes render in plain English from
-`data/reason-texts.txt` (I10).
+`/api/sessions` and `/api/bans`. The API returns the raw reason codes
+(`SIG-101` and friends); the plain-English renderings in
+`data/reason-texts.txt` are the browser playground's, not the API's.
 
 Where events go: emission is a bounded queue write that never blocks a
 request (I3); a drainer moves them into the store — SQLite in WAL mode at
@@ -1301,7 +1302,7 @@ the recorded version and regenerate the golden vectors:
 | `spec/SIGNALS.md` | 1.1.0 | The 11 signals, weights, classes, gating, the verdict ladder, session semantics. |
 | `spec/ADAPTER-PROTOCOL.md` | 1 | The DecisionRequest / Decision / Event contract, deadlines, fail-open, conformance. |
 | `spec/DECOY-CATALOG.md` | 1 | The catalog format, personas, template slots, honeytoken formats, the pollution suite. |
-| `spec/golden-vectors/` | — | The executable contract: 23 cases / 74 requests, plus the render fixture. |
+| `spec/golden-vectors/` | — | The executable contract: 27 cases / 100 requests, plus the render fixture. |
 
 For prose that explains rather than enumerates, start at the
 [guide index]({{ site.baseurl }}/guide/). For machine-readable
@@ -1569,8 +1570,9 @@ to its spec revision.
 - `--config` is required on `serve`, `doctor`, `posture` and `replay`;
   on `init` it selects the file to write (default `mirage.yaml`);
   `version` accepts none.
-- An unknown flag or subcommand is an error (exit 1), matching the
-  fail-closed-at-boot discipline of the config loader.
+- An unknown flag or subcommand is a usage error (exit 2, printed with
+  the usage text), matching the fail-closed-at-boot discipline of the
+  config loader.
 - Machine consumers should read the [agent
   page]({{ site.baseurl }}/agent/) for the full machine-readable
   surface.
@@ -1585,7 +1587,7 @@ Normative. Every implementation (Go core, TypeScript worker) must produce
 identical results on `spec/golden-vectors/vectors.json`. CI fails on any
 divergence. Changes to this file bump `spec_version` and regenerate vectors.
 
-`spec_version: "1.1.0"`
+`spec_version: "1.1.1"`
 
 ## 1. Scope and inputs
 
@@ -1617,8 +1619,9 @@ degrades gracefully: signals requiring the field do not fire.
   first non-trusted address is the client. Untrusted peers' forwarding
   headers are ignored entirely — an attacker must not be able to frame an
   innocent address (I6).
-- **Never-scored addresses** (verified in `data/reserved-hosts.txt` and
-  config): owner IPs, loopback, CDN and load-balancer ranges, allowlisted
+- **Never-scored addresses** (the owner ranges from the config, plus
+  loopback and link-local, enforced in code): owner IPs, loopback, CDN and
+  load-balancer ranges, allowlisted
   bots — no dashboard-token exception exists (the token authenticates
   dashboard endpoints, it does not switch scoring back on). Requests from
   them produce verdict `observe` and no session state is recorded.
@@ -1634,10 +1637,14 @@ degrades gracefully: signals requiring the field do not fire.
    previous segment. `..` at the root pops nothing — the path is clamped at
    `/` **and** the request is marked `dot_escape` (it signals scanner-style
    path fuzzing).
-3. Matching against scanner, decoy and protected lists is exact on the
-   normalized path. Catalog loader normalization: a scanner-list entry with a
-   trailing slash also matches the entry without it (`/phpmyadmin-old/`
-   matches `/phpmyadmin-old`).
+3. Matching against the decoy and protected lists is exact on the
+   normalized path, with one rule per entry: an entry ending in `/` is a
+   directory prefix and matches everything under it (`/api/` protects
+   `/api/v1/auth`, v05/v19); an entry without a trailing slash matches
+   only itself (`/wp-login.php/extra` is not protected, v26).
+   Catalog loader normalization: a scanner-list entry with a trailing
+   slash also matches the entry without it (`/phpmyadmin-old/` matches
+   `/phpmyadmin-old`), in both directions (v18, v23).
 
 ## 4. Signals
 
@@ -1699,7 +1706,9 @@ These prevent the classic false positives. Each is exercised by vectors.
    300 s AND a signal from 1–5 in the same request. A session that merely rotates UAs
    (some privacy tools do) is never scored on rotation alone.
 3. **no_cookie_persistence gating.** Fires only in an otherwise-clean
-   session (request count ≥ 5, never a cookie, cumulative score 0 before,
+   session (request count ≥ 5, never a cookie in the session's history
+   before this request — a cookie presented on the current request does
+   not gate it, v27 — cumulative score 0 before,
    no signal earlier in evaluation order this request; signals later in
    the order — `headers_sparse`, `ua_missing`, `tooling_curl` — may
    co-fire). Never stacks with scanner or decoy evidence — those already
@@ -1729,7 +1738,7 @@ but never throttles or bans on history alone.
 ```json
 {
   "session_key": "fec52565aa0cf18f57d7cf5b3ac72850",
-  "spec_version": "1.1.0",
+  "spec_version": "1.1.1",
   "signals": [{"id": "scanner_path", "weight": 25, "class": "high", "reason": "SIG-101"}],
   "request_score": 25,
   "score": 25,
@@ -2048,7 +2057,7 @@ scanners over every rendered decoy to prove it.
 > The arithmetic behind all 20 golden vector cases, computed by hand and cross-checked by tools/gen_vectors.py.
 Source: spec/golden-vectors/HAND-COMPUTED.md — https://namandhakad712.github.io/Mirage/spec/golden-vectors/HAND-COMPUTED.html
 
-Spec `1.1.0`, protocol `1`, 23 cases, 74 requests. Every expectation below is hand-computed from `spec/SIGNALS.md` and cross-checked by the reference engine in `tools/gen_vectors.py`; the generator exits 1 on any disagreement. All client IPs are RFC 5737 documentation addresses; all hostnames in payloads are RFC 2606 reserved.
+Spec `1.1.1`, protocol `1`, 27 cases, 100 requests. Every expectation below is hand-computed from `spec/SIGNALS.md` and cross-checked by the reference engine in `tools/gen_vectors.py`; the generator exits 1 on any disagreement. All client IPs are RFC 5737 documentation addresses; all hostnames in payloads are RFC 2606 reserved.
 
 ## v01-clean-browsing — 203.0.113.20
 
@@ -2285,6 +2294,60 @@ Pins section 3 normalization + section 3.3 exact matching, found by the cross-en
 | 2 | GET /admin/login/ | — | tag | 25 |
 | 3 | GET /phpmyadmin-old | scanner_path | tag | 50 |
 
+## v24-stale-ua-window — 203.0.113.33
+
+Pins section 7 window pruning: windows are pruned after EVERY request, not only when the current request contributes. reqs 1-4: four distinct clean browser UAs (never scored — rotation alone never fires, section 6.2). req5 arrives 310 s later — beyond the 300 s window — with an empty UA and 2 headers on /.env: the four stale UAs are OUTSIDE the window, the current UA is empty, so ua_rotation must NOT fire (the TS/Python ports kept the stale entries and turned this into ban 65). scanner_path 25 + headers_sparse 10 + ua_missing 10 = 45 -> throttle.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /about | — | observe | 0 |
+| 2 | GET /about | — | observe | 0 |
+| 3 | GET /pricing | — | observe | 0 |
+| 4 | GET /blog | — | observe | 0 |
+| 5 | GET /.env | scanner_path, headers_sparse, ua_missing | throttle | 45 |
+
+## v25-stale-enum-window — 203.0.113.34
+
+Same section 7 pin for the enumeration window: reqs 1-7 walk seven distinct unknown paths (below the threshold of 8); req8 arrives 70 s later — beyond the 60 s window — on an eighth unknown path: the seven stale entries are gone, the count is 1, path_enumeration must NOT fire. Clean requests with cookies throughout: all observe.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /u1 | — | observe | 0 |
+| 2 | GET /u2 | — | observe | 0 |
+| 3 | GET /u3 | — | observe | 0 |
+| 4 | GET /u4 | — | observe | 0 |
+| 5 | GET /u5 | — | observe | 0 |
+| 6 | GET /u6 | — | observe | 0 |
+| 7 | GET /u7 | — | observe | 0 |
+| 8 | GET /u8 | — | observe | 0 |
+
+## v26-protected-extension — 203.0.113.35
+
+Pins the section 3.3 protected-route semantics: a non-slash entry matches EXACTLY. /wp-login.php/a1..a8 are NOT protected (and not scanner, decoy or lead) -> they count as unknown paths for enumeration. Eight requests, empty UA, 2 headers: reqs 1-7 score headers_sparse 10 + ua_missing 10 = 20 -> tag (cumulative 20..140); req8's eighth distinct unknown fires path_enumeration: 25 + 10 + 10 = 45 -> throttle, cumulative 185. Had /wp-login.php/extra been protected (the TS/Python prefix reading), the paths would not be unknown and the final verdict would be tag 160.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /wp-login.php/a1 | headers_sparse, ua_missing | tag | 20 |
+| 2 | GET /wp-login.php/a2 | headers_sparse, ua_missing | tag | 40 |
+| 3 | GET /wp-login.php/a3 | headers_sparse, ua_missing | tag | 60 |
+| 4 | GET /wp-login.php/a4 | headers_sparse, ua_missing | tag | 80 |
+| 5 | GET /wp-login.php/a5 | headers_sparse, ua_missing | tag | 100 |
+| 6 | GET /wp-login.php/a6 | headers_sparse, ua_missing | tag | 120 |
+| 7 | GET /wp-login.php/a7 | headers_sparse, ua_missing | tag | 140 |
+| 8 | GET /wp-login.php/a8 | path_enumeration, headers_sparse, ua_missing | throttle | 185 |
+
+## v27-cookie-present-gate — 203.0.113.36
+
+Pins the section 6.3 cookie gate: no_cookie_persistence reads the session's history BEFORE this request's own cookie is recorded — a cookie on the current request does not gate it. reqs 1-4: clean cookieless browsing (unknown paths, below every threshold). req5 presents a cookie for the first time: count 5 >= 5, cookie_ever still false at evaluation time, cumulative 0, nothing else fired -> no_cookie_persistence 15 -> tag.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /p1 | — | observe | 0 |
+| 2 | GET /p2 | — | observe | 0 |
+| 3 | GET /p3 | — | observe | 0 |
+| 4 | GET /p4 | — | observe | 0 |
+| 5 | GET /p5 | no_cookie_persistence | tag | 15 |
+
 ## Canon decisions (recorded to keep implementations honest)
 
 1. The ungating set for `tooling_curl` and `ua_rotation` is signals 1-5 (`scanner_path`, `decoy_hit`, `decoy_lead_follow`, `honeytoken_use`, `path_enumeration`). `headers_sparse` and other medium signals never ungate (mirrors SIGNALS 6.1 for curl; applied consistently to rotation).
@@ -2297,7 +2360,7 @@ Pins section 3 normalization + section 3.3 exact matching, found by the cross-en
 ==============================================================================
 # Verdict Playground
 
-> Score a request against the real decision engine, live in the browser: 11 signals, verdict ladder, mode actions and the 23 golden vector cases — zero network.
+> Score a request against the real decision engine, live in the browser: 11 signals, verdict ladder, mode actions and the 27 golden vector cases — zero network.
 Source: playground.md — https://namandhakad712.github.io/Mirage/playground.html
 
 The playground is the decision engine itself, ported line for line to
@@ -2310,8 +2373,8 @@ approximated, nothing calls out — the engine is deterministic, so the
 same composer state always produces the same decision.
 
 The port is held honest by CI: the parity harness replays all
-[23 golden vector cases]({{ site.baseurl }}/spec/golden-vectors/HAND-COMPUTED.html)
-(74 requests) through this exact file and fails the build on any
+[27 golden vector cases]({{ site.baseurl }}/spec/golden-vectors/HAND-COMPUTED.html)
+(100 requests) through this exact file and fails the build on any
 divergence from the hand-computed expectations in
 [the signal spec]({{ site.baseurl }}/spec/SIGNALS.html).
 
@@ -2417,7 +2480,7 @@ tags, but no request-scoring rung above it will fire on history.
 ## Walking the golden vectors
 
 The same engine that scores the composer also replays the golden vector
-file — the 23 hand-computed cases that gate every implementation. Pick a
+file — the 27 hand-computed cases that gate every implementation. Pick a
 case and step through its requests: session state is replayed exactly
 the way the parity harness does it, one fresh session per case, expected
 next to computed. The stepper is demo sugar; the proof is the harness in
@@ -2426,7 +2489,7 @@ suppress `no_cookie_persistence` the moment a scanner path fires — is
 the fastest way to understand why those cases exist.
 
 <div class="sim-panel" id="sim-stepper">
-<p class="sim-plate">Golden vectors <code>spec/golden-vectors/vectors.json</code> · 23 cases · 74 requests</p>
+<p class="sim-plate">Golden vectors <code>spec/golden-vectors/vectors.json</code> · 27 cases · 100 requests</p>
 <div class="sim-stepper">
 <select class="sim-select" id="sim-case" aria-label="Golden vector case"></select>
 <button type="button" class="sim-step" id="sim-prev">&#8592; prev</button>
@@ -2435,7 +2498,7 @@ the fastest way to understand why those cases exist.
 </div>
 <div id="sim-stepper-out"></div>
 <script type="application/json" id="sim-vectors">
-{"spec_version":"1.1.0","protocol_version":"1","policy":{"protected_routes":["/wp-login.php","/wp-admin/","/checkout","/cart","/api/"],"session_ttl_ms":1800000,"ua_window_ms":300000,"enum_window_ms":60000,"enum_threshold":8,"ua_rotation_threshold":4,"ban_ttl_ms":1800000},"cases":[{"id":"v01-clean-browsing","client_ip":"203.0.113.20","allowlisted_ips":[],"requests":[{"method":"GET","path":"/","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/about","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/pricing","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/blog","ts_ms":1780000003000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/contact","ts_ms":1780000004000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v02-scanner-path","client_ip":"203.0.113.7","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"}]},{"id":"v03-decoy-hit","client_ip":"203.0.113.8","allowlisted_ips":[],"requests":[{"method":"GET","path":"/admin/login","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["decoy_hit"],"verdict":"decoy_route","score":30,"reason_code":"SIG-102"}]},{"id":"v04-decoy-lead-follow","client_ip":"203.0.113.9","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/storage/logs/laravel-staging.log","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":["decoy_lead_follow"],"verdict":"ban","score":65,"reason_code":"SIG-103"}]},{"id":"v05-honeytoken-protected","client_ip":"203.0.113.10","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"POST","path":"/api/v1/auth","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false,"auth_hint":"Bearer mrg_live_63e36e2d68663c27f6841a68"}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":["honeytoken_use"],"verdict":"ban","score":75,"reason_code":"SIG-104"}]},{"id":"v06-structure-only","client_ip":"203.0.113.11","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/nope1","ts_ms":1780000001000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope2","ts_ms":1780000002000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope3","ts_ms":1780000003000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope4","ts_ms":1780000004000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope5","ts_ms":1780000005000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope6","ts_ms":1780000006000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope7","ts_ms":1780000007000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope8","ts_ms":1780000008000,"user_agent":"","header_count":2,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":20,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":40,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":60,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":80,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":100,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":120,"reason_code":"SIG-109"},{"signals":["path_enumeration","headers_sparse","ua_missing"],"verdict":"throttle","score":165,"reason_code":"SIG-105"},{"signals":["path_enumeration","headers_sparse","ua_missing"],"verdict":"throttle","score":210,"reason_code":"SIG-105"}]},{"id":"v07-verified-bot","client_ip":"203.0.113.12","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (compatible; Googlebot/2.1; +http\/www.google.com/bot.html)","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v08-allowlist-ip","client_ip":"192.0.2.50","allowlisted_ips":["192.0.2.50/32"],"requests":[{"method":"GET","path":"/admin/login","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v09-protected-route","client_ip":"203.0.113.13","allowlisted_ips":[],"requests":[{"method":"GET","path":"/wp-login.php","ts_ms":1780000000000,"user_agent":"sqlmap/1.8.2#stable (http\/sqlmap.org)","header_count":4,"has_cookie":false},{"method":"GET","path":"/.env","ts_ms":1780000001000,"user_agent":"sqlmap/1.8.2#stable (http\/sqlmap.org)","header_count":4,"has_cookie":false}],"expected":[{"signals":["ua_suspicious"],"verdict":"tag","score":15,"reason_code":"SIG-106"},{"signals":["scanner_path","ua_suspicious"],"verdict":"throttle","score":55,"reason_code":"SIG-101"}]},{"id":"v10-curl-gating","client_ip":"203.0.113.14","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"curl/8.5.0","header_count":3,"has_cookie":false},{"method":"GET","path":"/.env","ts_ms":1780000001000,"user_agent":"curl/8.5.0","header_count":3,"has_cookie":false}],"expected":[{"signals":["headers_sparse"],"verdict":"observe","score":10,"reason_code":"SIG-109"},{"signals":["scanner_path","headers_sparse","tooling_curl"],"verdict":"throttle","score":60,"reason_code":"SIG-101"}]},{"id":"v11-ua-rotation-gated","client_ip":"203.0.113.15","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"UA-A/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000001000,"user_agent":"UA-B/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000002000,"user_agent":"UA-C/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000003000,"user_agent":"UA-D/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/.env","ts_ms":1780000004000,"user_agent":"UA-E/1.0","header_count":7,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["scanner_path","ua_rotation"],"verdict":"throttle","score":45,"reason_code":"SIG-101"}]},{"id":"v12-no-cookie-persistence","client_ip":"203.0.113.16","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000003000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000004000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["no_cookie_persistence"],"verdict":"tag","score":15,"reason_code":"SIG-108"}]},{"id":"v13-no-cookie-gated","client_ip":"203.0.113.17","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000003000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/.env","ts_ms":1780000004000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"}]},{"id":"v14-session-expiry","client_ip":"203.0.113.18","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/about","ts_ms":1780001860000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/.env","ts_ms":1780001861000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"}]},{"id":"v15-normalization","client_ip":"203.0.113.19","allowlisted_ips":[],"requests":[{"method":"GET","path":"/shop/../wp-config.php.bak?debug=1","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/../../.env","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/a/../../..","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"tag","score":25,"reason_code":"SIG-101"},{"signals":["scanner_path"],"verdict":"decoy_route","score":50,"reason_code":"SIG-101"},{"signals":["scanner_path"],"verdict":"tag","score":75,"reason_code":"SIG-101"}]},{"id":"v16-ua-rotation-plus","client_ip":"203.0.113.21","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"Rot-A/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000001000,"user_agent":"Rot-B/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000002000,"user_agent":"Rot-C/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000003000,"user_agent":"Rot-D/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/admin/login","ts_ms":1780000004000,"user_agent":"Rot-E/1.0","header_count":7,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000005000,"user_agent":"Rot-F/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000006000,"user_agent":"Rot-G/1.0","header_count":2,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["decoy_hit","ua_rotation"],"verdict":"throttle","score":50,"reason_code":"SIG-102"},{"signals":[],"verdict":"tag","score":50,"reason_code":"SIG-000"},{"signals":["headers_sparse"],"verdict":"tag","score":60,"reason_code":"SIG-109"}]},{"id":"v17-combination-ban","client_ip":"203.0.113.22","allowlisted_ips":[],"requests":[{"method":"GET","path":"/u1","ts_ms":1780000001000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u2","ts_ms":1780000002000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u3","ts_ms":1780000003000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u4","ts_ms":1780000004000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u5","ts_ms":1780000005000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u6","ts_ms":1780000006000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u7","ts_ms":1780000007000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u8","ts_ms":1780000008000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/.env","ts_ms":1780000008000,"user_agent":"","header_count":2,"has_cookie":false}],"expected":[{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":20,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":40,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":60,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":80,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":100,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":120,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":140,"reason_code":"SIG-109"},{"signals":["path_enumeration","headers_sparse","ua_missing"],"verdict":"throttle","score":185,"reason_code":"SIG-105"},{"signals":["scanner_path","path_enumeration","headers_sparse","ua_missing"],"verdict":"ban","score":255,"reason_code":"SIG-101"}]},{"id":"v18-query-and-slash","client_ip":"203.0.113.23","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env?token=abc123","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/phpmyadmin-old","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":["scanner_path"],"verdict":"tag","score":50,"reason_code":"SIG-101"}]},{"id":"v19-honeytoken-reuse","client_ip":"203.0.113.24","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"POST","path":"/api/v2/users","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false,"auth_hint":"postgres://deploy:mrg_live_1aae9c952da11715b60a8218@db.test:5432/staging"}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":["honeytoken_use"],"verdict":"ban","score":75,"reason_code":"SIG-104"}]},{"id":"v20-ip-spoof-rejected","client_ip":"198.51.100.5","allowlisted_ips":[],"requests":[{"method":"GET","path":"/about","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true,"x_forwarded_for":"203.0.113.99"}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v21-libcurl-substring","client_ip":"203.0.113.30","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"libcurl/8.5.0","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path","tooling_curl"],"verdict":"throttle","score":40,"reason_code":"SIG-101"}]},{"id":"v22-protected-cap","client_ip":"203.0.113.31","allowlisted_ips":[],"requests":[{"method":"GET","path":"/wp-login.php","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/wp-login.php","ts_ms":1780000001000,"user_agent":"python-requests/2.31","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["ua_suspicious"],"verdict":"tag","score":15,"reason_code":"SIG-106"}]},{"id":"v23-trailing-slash","client_ip":"203.0.113.32","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env/","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/admin/login/","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/phpmyadmin-old","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"tag","score":25,"reason_code":"SIG-101"},{"signals":[],"verdict":"tag","score":25,"reason_code":"SIG-000"},{"signals":["scanner_path"],"verdict":"tag","score":50,"reason_code":"SIG-101"}]}]}
+{"spec_version":"1.1.0","protocol_version":"1","policy":{"protected_routes":["/wp-login.php","/wp-admin/","/checkout","/cart","/api/"],"session_ttl_ms":1800000,"ua_window_ms":300000,"enum_window_ms":60000,"enum_threshold":8,"ua_rotation_threshold":4,"ban_ttl_ms":1800000},"cases":[{"id":"v01-clean-browsing","client_ip":"203.0.113.20","allowlisted_ips":[],"requests":[{"method":"GET","path":"/","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/about","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/pricing","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/blog","ts_ms":1780000003000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/contact","ts_ms":1780000004000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v02-scanner-path","client_ip":"203.0.113.7","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"}]},{"id":"v03-decoy-hit","client_ip":"203.0.113.8","allowlisted_ips":[],"requests":[{"method":"GET","path":"/admin/login","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["decoy_hit"],"verdict":"decoy_route","score":30,"reason_code":"SIG-102"}]},{"id":"v04-decoy-lead-follow","client_ip":"203.0.113.9","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/storage/logs/laravel-staging.log","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":["decoy_lead_follow"],"verdict":"ban","score":65,"reason_code":"SIG-103"}]},{"id":"v05-honeytoken-protected","client_ip":"203.0.113.10","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"POST","path":"/api/v1/auth","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false,"auth_hint":"Bearer mrg_live_63e36e2d68663c27f6841a68"}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":["honeytoken_use"],"verdict":"ban","score":75,"reason_code":"SIG-104"}]},{"id":"v06-structure-only","client_ip":"203.0.113.11","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/nope1","ts_ms":1780000001000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope2","ts_ms":1780000002000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope3","ts_ms":1780000003000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope4","ts_ms":1780000004000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope5","ts_ms":1780000005000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope6","ts_ms":1780000006000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope7","ts_ms":1780000007000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/nope8","ts_ms":1780000008000,"user_agent":"","header_count":2,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":20,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":40,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":60,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":80,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":100,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":120,"reason_code":"SIG-109"},{"signals":["path_enumeration","headers_sparse","ua_missing"],"verdict":"throttle","score":165,"reason_code":"SIG-105"},{"signals":["path_enumeration","headers_sparse","ua_missing"],"verdict":"throttle","score":210,"reason_code":"SIG-105"}]},{"id":"v07-verified-bot","client_ip":"203.0.113.12","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (compatible; Googlebot/2.1; +http:\//www.google.com/bot.html)","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v08-allowlist-ip","client_ip":"192.0.2.50","allowlisted_ips":["192.0.2.50/32"],"requests":[{"method":"GET","path":"/admin/login","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v09-protected-route","client_ip":"203.0.113.13","allowlisted_ips":[],"requests":[{"method":"GET","path":"/wp-login.php","ts_ms":1780000000000,"user_agent":"sqlmap/1.8.2#stable (http:\//sqlmap.org)","header_count":4,"has_cookie":false},{"method":"GET","path":"/.env","ts_ms":1780000001000,"user_agent":"sqlmap/1.8.2#stable (http:\//sqlmap.org)","header_count":4,"has_cookie":false}],"expected":[{"signals":["ua_suspicious"],"verdict":"tag","score":15,"reason_code":"SIG-106"},{"signals":["scanner_path","ua_suspicious"],"verdict":"throttle","score":55,"reason_code":"SIG-101"}]},{"id":"v10-curl-gating","client_ip":"203.0.113.14","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"curl/8.5.0","header_count":3,"has_cookie":false},{"method":"GET","path":"/.env","ts_ms":1780000001000,"user_agent":"curl/8.5.0","header_count":3,"has_cookie":false}],"expected":[{"signals":["headers_sparse"],"verdict":"observe","score":10,"reason_code":"SIG-109"},{"signals":["scanner_path","headers_sparse","tooling_curl"],"verdict":"throttle","score":60,"reason_code":"SIG-101"}]},{"id":"v11-ua-rotation-gated","client_ip":"203.0.113.15","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"UA-A/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000001000,"user_agent":"UA-B/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000002000,"user_agent":"UA-C/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000003000,"user_agent":"UA-D/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/.env","ts_ms":1780000004000,"user_agent":"UA-E/1.0","header_count":7,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["scanner_path","ua_rotation"],"verdict":"throttle","score":45,"reason_code":"SIG-101"}]},{"id":"v12-no-cookie-persistence","client_ip":"203.0.113.16","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000003000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000004000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["no_cookie_persistence"],"verdict":"tag","score":15,"reason_code":"SIG-108"}]},{"id":"v13-no-cookie-gated","client_ip":"203.0.113.17","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000003000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false},{"method":"GET","path":"/.env","ts_ms":1780000004000,"user_agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"}]},{"id":"v14-session-expiry","client_ip":"203.0.113.18","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/about","ts_ms":1780001860000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/.env","ts_ms":1780001861000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"}]},{"id":"v15-normalization","client_ip":"203.0.113.19","allowlisted_ips":[],"requests":[{"method":"GET","path":"/shop/../wp-config.php.bak?debug=1","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/../../.env","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/a/../../..","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"tag","score":25,"reason_code":"SIG-101"},{"signals":["scanner_path"],"verdict":"decoy_route","score":50,"reason_code":"SIG-101"},{"signals":["scanner_path"],"verdict":"tag","score":75,"reason_code":"SIG-101"}]},{"id":"v16-ua-rotation-plus","client_ip":"203.0.113.21","allowlisted_ips":[],"requests":[{"method":"GET","path":"/products","ts_ms":1780000000000,"user_agent":"Rot-A/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000001000,"user_agent":"Rot-B/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000002000,"user_agent":"Rot-C/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000003000,"user_agent":"Rot-D/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/admin/login","ts_ms":1780000004000,"user_agent":"Rot-E/1.0","header_count":7,"has_cookie":false},{"method":"GET","path":"/products","ts_ms":1780000005000,"user_agent":"Rot-F/1.0","header_count":7,"has_cookie":true},{"method":"GET","path":"/products","ts_ms":1780000006000,"user_agent":"Rot-G/1.0","header_count":2,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["decoy_hit","ua_rotation"],"verdict":"throttle","score":50,"reason_code":"SIG-102"},{"signals":[],"verdict":"tag","score":50,"reason_code":"SIG-000"},{"signals":["headers_sparse"],"verdict":"tag","score":60,"reason_code":"SIG-109"}]},{"id":"v17-combination-ban","client_ip":"203.0.113.22","allowlisted_ips":[],"requests":[{"method":"GET","path":"/u1","ts_ms":1780000001000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u2","ts_ms":1780000002000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u3","ts_ms":1780000003000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u4","ts_ms":1780000004000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u5","ts_ms":1780000005000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u6","ts_ms":1780000006000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u7","ts_ms":1780000007000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/u8","ts_ms":1780000008000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/.env","ts_ms":1780000008000,"user_agent":"","header_count":2,"has_cookie":false}],"expected":[{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":20,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":40,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":60,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":80,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":100,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":120,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":140,"reason_code":"SIG-109"},{"signals":["path_enumeration","headers_sparse","ua_missing"],"verdict":"throttle","score":185,"reason_code":"SIG-105"},{"signals":["scanner_path","path_enumeration","headers_sparse","ua_missing"],"verdict":"ban","score":255,"reason_code":"SIG-101"}]},{"id":"v18-query-and-slash","client_ip":"203.0.113.23","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env?token=abc123","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/phpmyadmin-old","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":["scanner_path"],"verdict":"tag","score":50,"reason_code":"SIG-101"}]},{"id":"v19-honeytoken-reuse","client_ip":"203.0.113.24","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"POST","path":"/api/v2/users","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false,"auth_hint":"postgres://deploy:mrg_live_1aae9c952da11715b60a8218@db.test:5432/staging"}],"expected":[{"signals":["scanner_path"],"verdict":"decoy_route","score":25,"reason_code":"SIG-101"},{"signals":["honeytoken_use"],"verdict":"ban","score":75,"reason_code":"SIG-104"}]},{"id":"v20-ip-spoof-rejected","client_ip":"198.51.100.5","allowlisted_ips":[],"requests":[{"method":"GET","path":"/about","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true,"x_forwarded_for":"203.0.113.99"}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v21-libcurl-substring","client_ip":"203.0.113.30","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env","ts_ms":1780000000000,"user_agent":"libcurl/8.5.0","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path","tooling_curl"],"verdict":"throttle","score":40,"reason_code":"SIG-101"}]},{"id":"v22-protected-cap","client_ip":"203.0.113.31","allowlisted_ips":[],"requests":[{"method":"GET","path":"/wp-login.php","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/wp-login.php","ts_ms":1780000001000,"user_agent":"python-requests/2.31","header_count":8,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["ua_suspicious"],"verdict":"tag","score":15,"reason_code":"SIG-106"}]},{"id":"v23-trailing-slash","client_ip":"203.0.113.32","allowlisted_ips":[],"requests":[{"method":"GET","path":"/.env/","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/admin/login/","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false},{"method":"GET","path":"/phpmyadmin-old","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":8,"has_cookie":false}],"expected":[{"signals":["scanner_path"],"verdict":"tag","score":25,"reason_code":"SIG-101"},{"signals":[],"verdict":"tag","score":25,"reason_code":"SIG-000"},{"signals":["scanner_path"],"verdict":"tag","score":50,"reason_code":"SIG-101"}]},{"id":"v24-stale-ua-window","client_ip":"203.0.113.33","allowlisted_ips":[],"requests":[{"method":"GET","path":"/about","ts_ms":1780000000000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0","header_count":9,"has_cookie":true},{"method":"GET","path":"/about","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (Windows NT 10.0) Chrome/125.0","header_count":9,"has_cookie":true},{"method":"GET","path":"/pricing","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (Macintosh) Safari/605.1","header_count":9,"has_cookie":true},{"method":"GET","path":"/blog","ts_ms":1780000003000,"user_agent":"Firefox/127.0","header_count":9,"has_cookie":true},{"method":"GET","path":"/.env","ts_ms":1780000310000,"user_agent":"","header_count":2,"has_cookie":false}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["scanner_path","headers_sparse","ua_missing"],"verdict":"throttle","score":45,"reason_code":"SIG-101"}]},{"id":"v25-stale-enum-window","client_ip":"203.0.113.34","allowlisted_ips":[],"requests":[{"method":"GET","path":"/u1","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/u2","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/u3","ts_ms":1780000003000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/u4","ts_ms":1780000004000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/u5","ts_ms":1780000005000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/u6","ts_ms":1780000006000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/u7","ts_ms":1780000007000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true},{"method":"GET","path":"/u8","ts_ms":1780000070000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"}]},{"id":"v26-protected-extension","client_ip":"203.0.113.35","allowlisted_ips":[],"requests":[{"method":"GET","path":"/wp-login.php/a1","ts_ms":1780000001000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/wp-login.php/a2","ts_ms":1780000002000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/wp-login.php/a3","ts_ms":1780000003000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/wp-login.php/a4","ts_ms":1780000004000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/wp-login.php/a5","ts_ms":1780000005000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/wp-login.php/a6","ts_ms":1780000006000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/wp-login.php/a7","ts_ms":1780000007000,"user_agent":"","header_count":2,"has_cookie":false},{"method":"GET","path":"/wp-login.php/a8","ts_ms":1780000008000,"user_agent":"","header_count":2,"has_cookie":false}],"expected":[{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":20,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":40,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":60,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":80,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":100,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":120,"reason_code":"SIG-109"},{"signals":["headers_sparse","ua_missing"],"verdict":"tag","score":140,"reason_code":"SIG-109"},{"signals":["path_enumeration","headers_sparse","ua_missing"],"verdict":"throttle","score":185,"reason_code":"SIG-105"}]},{"id":"v27-cookie-present-gate","client_ip":"203.0.113.36","allowlisted_ips":[],"requests":[{"method":"GET","path":"/p1","ts_ms":1780000001000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":false},{"method":"GET","path":"/p2","ts_ms":1780000002000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":false},{"method":"GET","path":"/p3","ts_ms":1780000003000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":false},{"method":"GET","path":"/p4","ts_ms":1780000004000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":false},{"method":"GET","path":"/p5","ts_ms":1780000005000,"user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36","header_count":9,"has_cookie":true}],"expected":[{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":[],"verdict":"observe","score":0,"reason_code":"SIG-000"},{"signals":["no_cookie_persistence"],"verdict":"tag","score":15,"reason_code":"SIG-108"}]}]}
 </script>
 </div>
 
@@ -2443,7 +2506,7 @@ the fastest way to understand why those cases exist.
 
 Exactly one thing, and it is the thing that matters: the numbers on this
 page are the numbers the shipped engines produce. The JavaScript module
-in your tab and the Go core answer the 68 golden vector requests
+in your tab and the Go core answer the 100 golden vector requests
 identically, because CI replays the file through this module on every
 push and refuses to pass on any mismatch — signals in evaluation order,
 verdict, cumulative score, reason code, all four exact. There is no
@@ -2492,7 +2555,7 @@ the repository itself, so the proxy resolves it straight from the tag.
 npm install github:namandhakad712/Mirage
 ```
 
-Installs `@mirage-shield/engine`: the SIGNALS v1.1.0 decision engine —
+Installs `@mirage-shield/engine`: the SIGNALS v1.1.1 decision engine —
 eleven deterministic signals, the verdict ladder, decoy routing — with
 zero runtime dependencies and TypeScript declarations included. The
 built `dist/` ships in the repository, so the package installs with
@@ -2555,17 +2618,17 @@ works from any directory (verified from a bare one: `doctor` 6/6,
 pip install git+https://github.com/namandhakad712/Mirage#subdirectory=packages/mirage-python
 ```
 
-Installs `mirage-shield-engine` — the same SIGNALS v1.1.0 decision
+Installs `mirage-shield-engine` — the same SIGNALS v1.1.1 decision
 engine, zero runtime dependencies, Python 3.9+:
 
 ```python
-from mirage_shield_engine import Engine, default_rules
+from mirage_shield_engine import Engine, Request, default_rules
 
 engine = Engine(default_rules())
 decision = engine.decide(
-    method="GET", path="/.env", client_ip="203.0.113.7",
-    user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
-    ts_ms=1_780_000_000_000, allowlisted=False,
+    Request(method="GET", path="/.env", client_ip="203.0.113.7",
+            user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
+            ts_ms=1_780_000_000_000, allowlisted=False)
 )
 # decision.verdict == "decoy_route", decision.score == 25
 ```
@@ -2605,11 +2668,11 @@ was verified — not before.
 
 | What | Version |
 | --- | --- |
-| Current release | v0.3.0 |
-| Signal spec | SIGNALS v1.1.0 |
+| Current release | v0.3.1 |
+| Signal spec | SIGNALS v1.1.1 |
 | Adapter protocol | v1 |
 | Decoy catalog | v1 |
-| Golden vectors | 23 cases, 74 requests |
+| Golden vectors | 27 cases, 100 requests |
 | Licenses | AGPL-3.0 (Go core) · Apache-2.0 (Worker, engine package) |
 
 ==============================================================================
@@ -2625,11 +2688,11 @@ decisions.
 ## Status: what runs today
 
 **Shipped and tested:** the components listed in this section, each behind
-the repo's gates — v0.3.0 is the current tagged
+the repo's gates — v0.3.1 is the current tagged
 [release](https://github.com/namandhakad712/Mirage/releases), and the
 [changelog]({{ site.baseurl }}/changelog.html) tracks every release and
 everything unreleased. The normative specs and golden vectors; the Go core
-(config, model, store, events, enforce, connectors); the SIGNALS v1.1.0
+(config, model, store, events, enforce, connectors); the SIGNALS v1.1.1
 detection engine; the decoy data layer; the in-process HTTP edge
 middleware (`internal/edge`); the `mirage` CLI — `serve`, `doctor`,
 `init`, `posture`, `replay`, `version` (`cmd/mirage`); the
@@ -2647,8 +2710,8 @@ the edge — same signals, same vectors, same verdicts.
 - **git** and **GNU make**.
 - **Go 1.23 or newer** — the module pins `go 1.23.0` (see `go.mod`; the
   repo builds with the `go1.23.4` toolchain).
-- **Python 3 with PyYAML** — only for the golden-vector gate
-  (`tools/gen_vectors.py` imports `yaml`). `pip install pyyaml` if you lack
+- **Python 3 with PyYAML** — for the golden-vector and documentation
+  gates (`tools/gen_vectors.py` and the docs-site checks import `yaml`). `pip install pyyaml` if you lack
   it.
 - **Node 20 or newer and npm** — only for the worker package
   (`packages/mirage-worker/package.json` requires `node >=20`).
@@ -2693,7 +2756,13 @@ cp mirage.example.yaml mirage.yaml   # mirage.yaml is gitignored on purpose
 openssl rand -hex 32                 # paste into dashboard_token
 ```
 
-Open `mirage.yaml` and make two decisions:
+Open `mirage.yaml` and make two decisions — and know what you are
+inheriting: copying the example file brings its WordPress-flavored
+profile (`site: example.com`, `owner_ips` with `203.0.113.10/32`, the
+canon protected routes `/wp-login.php`, `/wp-admin/`, `/checkout`,
+`/cart`, `/api/`). Nothing there is secret, but `owner_ips` shapes who
+is never scored (I6) — replace it with your real operator addresses
+before you trust the event log:
 
 - **`dashboard_token`** — replace the `CHANGE-ME` marker with the value you
   just generated. The dashboard requires a token **even on loopback** (an
@@ -2780,10 +2849,10 @@ lean on. From `look`, move to `tripwires` when you want scouts to be answered
 with inert decoys (never to verified bots or ordinary visitors — I12). Move
 to `protect` only after reviewing the enforcement limits in
 [known-limits.md]({{ site.baseurl }}/known-limits.html): bans are single-address, short and
-budget-capped (I5, I15), Tor and VPN exits are tagged rather than banned,
-and when a budget is exceeded Mirage drops to observe rather than
-over-ban. `enforcement.kill_switch: true` stops all enforcement instantly
-from anywhere on the ladder.
+budget-capped (I5, I15), and when a budget is exceeded Mirage drops to
+observe rather than over-ban. `enforcement.kill_switch: true` stops all
+enforcement from anywhere on the ladder — on the next `mirage serve`
+restart: the config is read once at boot, never watched.
 
 ## Where to go next
 
@@ -3006,7 +3075,7 @@ honest build is plain `tsc`. The output entry point is `dist/worker.js`
 (from `src/worker.ts`).
 
 Run the suite while you are here — it replays the full shared golden-vector
-corpus (20 cases / 68 requests) against the same engine, plus the
+corpus (27 cases / 100 requests) against the same engine, plus the
 cross-engine render fixture:
 
 ```sh
@@ -3131,6 +3200,17 @@ the full golden-vector corpus shared with the Go implementation.
 - `spec/ADAPTER-PROTOCOL.md` — the normative contract the handler
   implements.
 
+
+## Known adapter reduction: header_count cannot include Host
+
+The Workers runtime does not expose the `Host` header on the incoming
+`Headers` object, so the adapter's `header_count` is systematically one
+lower than the Go edge adapter's for the same request. A request the Go
+core counts as 4 headers (no `headers_sparse`) can fire `SIG-109` here.
+The engine contract is unchanged (SIGNALS section 1 requires counting
+Host); this is an adapter-level reduction, listed in
+[known-limits]({{ site.baseurl }}/known-limits.html).
+
 ==============================================================================
 # About
 
@@ -3208,7 +3288,7 @@ command above is documented — with what was actually verified — in the
 ```sh
 mirage init                                   # writes mirage.yaml with a generated token
 mirage serve --config mirage.yaml --upstream http://127.0.0.1:9000
-curl http://127.0.0.1:8080/.env               # your origin's answer, mirrored and scored
+curl http://127.0.0.1:8080/.env               # your origin's answer, mirrored — loopback is never scored (I6)
 ```
 
 The [quickstart](https://namandhakad712.github.io/Mirage/deploy/quickstart.html)
@@ -3227,12 +3307,12 @@ engine.decide({ method: "GET", path: "/.env", clientIp: "203.0.113.7",
 ```
 
 ```python
-from mirage_shield_engine import Engine, default_rules
+from mirage_shield_engine import Engine, Request, default_rules
 
 engine = Engine(default_rules())
-engine.decide(method="GET", path="/.env", client_ip="203.0.113.7",
-              user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
-              ts_ms=1_780_000_000_000, allowlisted=False)
+engine.decide(Request(method="GET", path="/.env", client_ip="203.0.113.7",
+                      user_agent="Mozilla/5.0", header_count=8, has_cookie=False,
+                      ts_ms=1_780_000_000_000, allowlisted=False))
 # -> Decision(verdict="decoy_route", score=25, signals=[scanner_path])
 ```
 
@@ -3267,8 +3347,8 @@ config change; moving down is deleting one line.
 <img src="https://raw.githubusercontent.com/namandhakad712/Mirage/main/docs/assets/img/decision-path.svg" width="100%" alt="The Mirage decision path: a request is normalized, scored by eleven deterministic signals, mapped onto a five-rung verdict ladder, and only in protect mode acted on. Fail-open, local-only, opt-in enforcement, deterministic.">
 
 Two implementations, one spec: the Go core and the TypeScript worker must
-produce identical verdicts on the shared golden vectors — 23 hand-computed
-cases, 74 requests — and CI fails on any divergence. The eleven signals:
+produce identical verdicts on the shared golden vectors — 27 hand-computed
+cases, 100 requests — and CI fails on any divergence. The eleven signals:
 
 | Signal | Weight | Class | Fires when |
 | --- | --- | --- | --- |
@@ -3295,7 +3375,7 @@ only the request's own score and class pick the rung.
 | `internal/config` | Strict YAML site config: fail-closed unknown-key rejection, every policy bound, the loopback dashboard-token requirement (I9, I11). |
 | `internal/store` | SQLite (WAL) and in-memory stores behind one interface; versioned schema with safe migration. |
 | `internal/events` | Bounded event queue: emission never blocks the hot path (I3); the worker's ring buffer drops the oldest instead. |
-| `internal/detect` | The SIGNALS v1.1.0 decision engine: deterministic scoring, verdict ladder, gating rules; the golden-vector parity target. |
+| `internal/detect` | The SIGNALS v1.1.1 decision engine: deterministic scoring, verdict ladder, gating rules; the golden-vector parity target. |
 | `internal/decoy` | The decoy data layer: strict catalog loader, deterministic renderer, pollution suite (I8, I12–I14). |
 | `internal/enforce` | The verdict gatekeeper: per-verdict budgets and the global kill switch (I5, I9). |
 | `internal/connectors` | Denyfile, webhook, CrowdSec LAPI and Cloudflare adapters behind one retry envelope. |
@@ -3353,18 +3433,18 @@ tools/               vector generator, docs-site sync + integrity gates
 ## Status
 
 All components shipped and gated; the current release is
-[v0.3.0](https://github.com/namandhakad712/Mirage/releases) — the Python
+[v0.3.1](https://github.com/namandhakad712/Mirage/releases) — the Python
 engine port, the cross-engine fuzz harness, three inter-implementation
 divergences found and spec-pinned, a self-contained `go install` binary,
 and a first-time-operator usability pass. What exists now:
 
 - The constitution: fifteen invariants, charter, claims policy, known
   limits, ADRs.
-- The normative specs (SIGNALS v1.1.0, adapter protocol v1, decoy catalog
-  v1), the shared data files, and the golden vectors — 23 cases / 74
+- The normative specs (SIGNALS v1.1.1, adapter protocol v1, decoy catalog
+  v1), the shared data files, and the golden vectors — 27 cases / 74
   requests, hand-computed and machine cross-checked, plus a 720-request
-  seeded fuzz corpus the Go, TypeScript and Python engines must answer
-  identically.
+  seeded fuzz corpus — run over four seeds in CI — that the Go,
+  TypeScript and Python engines must answer identically.
 - The Go core: model, config, store, events, enforce and connectors,
   race-tested; the SIGNALS engine and the decoy data layer; the edge
   middleware and the `mirage` CLI with `--json` machine output.
@@ -3475,6 +3555,59 @@ Source: changelog.md — https://namandhakad712.github.io/Mirage/changelog.html
 All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
+
+## [0.3.1] - 2026-11-29
+
+### Fixed — 2026-11-29 (audit round: two hostile audits, four engine
+divergences, SIGNALS erratum to v1.1.1)
+
+Two delegated auditors — a hostile security/design red-team and a
+docs-accuracy re-execution of every documented command — against the
+v0.3.0 tree. Every finding below was reproduced before fixing.
+
+- **Stale signal windows (TS + Python)**: windows were pruned only when
+  the current request contributed to them, so a session that rotated
+  UAs and then went quiet for 300 s kept its stale entries — and the
+  next scanner hit turned `throttle` into a **`ban`** (stale
+  `ua_rotation` pushed 45 to 65). The shipped Worker 403ed traffic the
+  core would only 429. SIGNALS §7 ("pruned after every request") is now
+  implemented as written. Pinned by v24/v25. Found live by the fuzz
+  harness on seeds the single-seed CI gate never ran — the gate now
+  runs four seeds.
+- **Protected-route matching (TS + Python + the generator's reference
+  engine)**: non-slash entries were prefix-matched
+  (`/wp-login.php/extra` "protected"), contradicting §3.3's "exact" and
+  the documented `config.IsProtected` semantics. SIGNALS v1.1.1 §3.3
+  now states the rule the vectors relied on: an entry ending in `/` is
+  a directory prefix; anything else matches only itself. Pinned by v26.
+- **`no_cookie_persistence` gating (TS + Python)**: a cookie presented
+  on the current request wrongly suppressed the signal; §6.3 reads the
+  session's history *before* this request's cookie is recorded. Pinned
+  by v27.
+- **Golden vectors v24–v27** (27 cases / 100 requests): stale-UA
+  window, stale-enumeration window, protected-route extension,
+  cookie-present gate — all hand-computed, all five engines exact.
+- **The embed chain now fails closed**: an unreadable (EACCES) operator
+  override no longer silently reverts to the embedded release defaults
+  — for a security control that is the worst silent failure there is —
+  and a partial `data/` directory (some lists local, some snapshot) is
+  a boot error naming both sides. Verified with the real binary.
+- **Docs drift (25 findings)**: the README/install Python snippets did
+  not run (wrong call shape), stale vector counts in three pages,
+  exit-code 2 documented as 1, "mirrored and scored" for loopback
+  (never scored, I6), a second "instantly" kill-switch claim, Tor/VPN
+  "tagged not banned" claimed with no implementation behind it (now an
+  explicit known limit), reason-plain-English rendering attributed to
+  the API (it is the playground's), `make check` described as covering
+  every CI job (it covers the Go jobs; five CI jobs exist), the
+  playground's embedded corpus had lost a slash in every `http://` UA
+  (link-escape bug — now round-trip-verified against the spec file),
+  and the worker's npm metadata was still v0.2.0. The Worker's
+  `header_count` Host undercount is now a documented adapter reduction
+  instead of an overstated comment.
+- **CI hardening**: the worker job now fails on committed `dist/`
+  drift (rebuild must reproduce it byte-for-byte), and the fuzz job
+  runs four seeds.
 
 ## [0.3.0] - 2026-11-29
 
@@ -4189,7 +4322,7 @@ Before anyone else says "but it didn't stop X": here is what Mirage cannot
 do. This page is a feature, not an apology. It grows only by adding
 measured honesty — the first tagged release is
 [v0.1.0](https://github.com/namandhakad712/Mirage/releases/tag/v0.1.0);
-work since then tracks under `[Unreleased]` in the
+every release since then has its own entry in the
 [changelog]({{ site.baseurl }}/changelog.html).
 
 ## Detection limits
@@ -4228,8 +4361,14 @@ work since then tracks under `[Unreleased]` in the
 - **Bans are single-address and short by default** (minutes to hours), never
   a range. Attackers behind rotating infrastructure come back; that is the
   price of never banning an innocent shared address (I15).
-- **Tor and VPN exits are tagged, not banned** unless the owner chooses
-  otherwise.
+- **The Worker cannot count Host.** The Cloudflare runtime does not
+  expose the `Host` header, so the edge port's `header_count` is one
+  lower than the Go edge's for the same request — a request that just
+  clears `headers_sparse` upstream can fire it at the edge. See the
+  worker's boundary doc.
+- **No Tor or VPN exit detection ships in v1.** Bans are address-scoped
+  only; a rotating-infrastructure attacker simply returns. A tag-only
+  Tor/VPN policy is future work, not a present claim.
 - **Ban budgets trade coverage for safety.** When a budget is exceeded the
   site drops back to observe-only behavior automatically. This can under-enforce during a
   deliberate flood. A bug that bans the world is worse than an attacker who
@@ -5367,7 +5506,7 @@ failing.
 
 ## Golden vectors: the executable contract
 
-`spec/golden-vectors/vectors.json` (23 cases, 74 requests) plus
+`spec/golden-vectors/vectors.json` (27 cases, 100 requests) plus
 `renders.json` are the contract any port must satisfy: identical signals,
 verdicts, scores and reason codes on every request, and byte-identical
 decoy renders. If you implement or wrap Mirage's engine, replay the
@@ -5394,8 +5533,9 @@ decide, asynchronous event:
    (`observe|tag|decoy_route|throttle|ban`), `action`
    (`pass|serve_decoy|throttle|ban`), `session_key`, `reason_code`,
    `request_score`, `score` (session cumulative after the request),
-   `signals` and `ban_ttl_ms` (set only on ban). Reason codes render in
-   plain English from `data/reason-texts.txt`.
+   `signals` and `ban_ttl_ms` (set only on ban). Reason codes are raw
+   (`SIG-101` and friends) — the plain-English renderings are the
+   browser playground's, not this API's.
 3. **Honor the actions.** `pass` forwards unmodified; `serve_decoy`
    renders locally, never a network fetch; `throttle` is local and capped;
    `ban` blocks only when enforcement is enabled for the site (I9).

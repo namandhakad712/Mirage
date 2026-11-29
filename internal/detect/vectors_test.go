@@ -138,14 +138,14 @@ func TestGoldenVectors(t *testing.T) {
 	if vf.ProtocolVersion != model.ProtocolVersion {
 		t.Fatalf("vectors protocol_version %q != engine %q", vf.ProtocolVersion, model.ProtocolVersion)
 	}
-	// The documented parity contract is 23 cases / 74 requests; a change
+	// The documented parity contract is 27 cases / 100 requests; a change
 	// here means the spec bumped and the gate must be re-read.
 	total := 0
 	for _, c := range vf.Cases {
 		total += len(c.Requests)
 	}
-	if len(vf.Cases) != 23 || total != 74 {
-		t.Fatalf("vectors shape changed: %d cases / %d requests, want 23 / 74", len(vf.Cases), total)
+	if len(vf.Cases) != 27 || total != 100 {
+		t.Fatalf("vectors shape changed: %d cases / %d requests, want 27 / 100", len(vf.Cases), total)
 	}
 
 	rules, err := LoadRules(

@@ -10,6 +10,59 @@ All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
 
+## [0.3.1] - 2026-11-29
+
+### Fixed — 2026-11-29 (audit round: two hostile audits, four engine
+divergences, SIGNALS erratum to v1.1.1)
+
+Two delegated auditors — a hostile security/design red-team and a
+docs-accuracy re-execution of every documented command — against the
+v0.3.0 tree. Every finding below was reproduced before fixing.
+
+- **Stale signal windows (TS + Python)**: windows were pruned only when
+  the current request contributed to them, so a session that rotated
+  UAs and then went quiet for 300 s kept its stale entries — and the
+  next scanner hit turned `throttle` into a **`ban`** (stale
+  `ua_rotation` pushed 45 to 65). The shipped Worker 403ed traffic the
+  core would only 429. SIGNALS §7 ("pruned after every request") is now
+  implemented as written. Pinned by v24/v25. Found live by the fuzz
+  harness on seeds the single-seed CI gate never ran — the gate now
+  runs four seeds.
+- **Protected-route matching (TS + Python + the generator's reference
+  engine)**: non-slash entries were prefix-matched
+  (`/wp-login.php/extra` "protected"), contradicting §3.3's "exact" and
+  the documented `config.IsProtected` semantics. SIGNALS v1.1.1 §3.3
+  now states the rule the vectors relied on: an entry ending in `/` is
+  a directory prefix; anything else matches only itself. Pinned by v26.
+- **`no_cookie_persistence` gating (TS + Python)**: a cookie presented
+  on the current request wrongly suppressed the signal; §6.3 reads the
+  session's history *before* this request's cookie is recorded. Pinned
+  by v27.
+- **Golden vectors v24–v27** (27 cases / 100 requests): stale-UA
+  window, stale-enumeration window, protected-route extension,
+  cookie-present gate — all hand-computed, all five engines exact.
+- **The embed chain now fails closed**: an unreadable (EACCES) operator
+  override no longer silently reverts to the embedded release defaults
+  — for a security control that is the worst silent failure there is —
+  and a partial `data/` directory (some lists local, some snapshot) is
+  a boot error naming both sides. Verified with the real binary.
+- **Docs drift (25 findings)**: the README/install Python snippets did
+  not run (wrong call shape), stale vector counts in three pages,
+  exit-code 2 documented as 1, "mirrored and scored" for loopback
+  (never scored, I6), a second "instantly" kill-switch claim, Tor/VPN
+  "tagged not banned" claimed with no implementation behind it (now an
+  explicit known limit), reason-plain-English rendering attributed to
+  the API (it is the playground's), `make check` described as covering
+  every CI job (it covers the Go jobs; five CI jobs exist), the
+  playground's embedded corpus had lost a slash in every `http://` UA
+  (link-escape bug — now round-trip-verified against the spec file),
+  and the worker's npm metadata was still v0.2.0. The Worker's
+  `header_count` Host undercount is now a documented adapter reduction
+  instead of an overstated comment.
+- **CI hardening**: the worker job now fails on committed `dist/`
+  drift (rebuild must reproduce it byte-for-byte), and the fuzz job
+  runs four seeds.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added — 2026-11-29 (swarm round: Python port, fuzz agreement, usability)

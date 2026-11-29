@@ -34,7 +34,7 @@ function personaOf(entry: CatalogEntry): CatalogPersona {
 
 describe("render golden vectors (renders.json)", () => {
   it("pins the fixture's spec and catalog versions", () => {
-    expect(golden.spec_version).toBe("1.1.0");
+    expect(golden.spec_version).toBe("1.1.1");
     // catalog_version: "1" in spec/decoy-catalog/catalog.yaml — the version
     // the personas and entries below are generated from.
     expect(golden.decoy_catalog_version).toBe("1");

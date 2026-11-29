@@ -12,11 +12,11 @@ decisions.
 ## Status: what runs today
 
 **Shipped and tested:** the components listed in this section, each behind
-the repo's gates — v0.3.0 is the current tagged
+the repo's gates — v0.3.1 is the current tagged
 [release](https://github.com/namandhakad712/Mirage/releases), and the
 [changelog]({{ site.baseurl }}/changelog.html) tracks every release and
 everything unreleased. The normative specs and golden vectors; the Go core
-(config, model, store, events, enforce, connectors); the SIGNALS v1.1.0
+(config, model, store, events, enforce, connectors); the SIGNALS v1.1.1
 detection engine; the decoy data layer; the in-process HTTP edge
 middleware (`internal/edge`); the `mirage` CLI — `serve`, `doctor`,
 `init`, `posture`, `replay`, `version` (`cmd/mirage`); the
@@ -34,8 +34,8 @@ the edge — same signals, same vectors, same verdicts.
 - **git** and **GNU make**.
 - **Go 1.23 or newer** — the module pins `go 1.23.0` (see `go.mod`; the
   repo builds with the `go1.23.4` toolchain).
-- **Python 3 with PyYAML** — only for the golden-vector gate
-  (`tools/gen_vectors.py` imports `yaml`). `pip install pyyaml` if you lack
+- **Python 3 with PyYAML** — for the golden-vector and documentation
+  gates (`tools/gen_vectors.py` and the docs-site checks import `yaml`). `pip install pyyaml` if you lack
   it.
 - **Node 20 or newer and npm** — only for the worker package
   (`packages/mirage-worker/package.json` requires `node >=20`).
@@ -80,7 +80,13 @@ cp mirage.example.yaml mirage.yaml   # mirage.yaml is gitignored on purpose
 openssl rand -hex 32                 # paste into dashboard_token
 ```
 
-Open `mirage.yaml` and make two decisions:
+Open `mirage.yaml` and make two decisions — and know what you are
+inheriting: copying the example file brings its WordPress-flavored
+profile (`site: example.com`, `owner_ips` with `203.0.113.10/32`, the
+canon protected routes `/wp-login.php`, `/wp-admin/`, `/checkout`,
+`/cart`, `/api/`). Nothing there is secret, but `owner_ips` shapes who
+is never scored (I6) — replace it with your real operator addresses
+before you trust the event log:
 
 - **`dashboard_token`** — replace the `CHANGE-ME` marker with the value you
   just generated. The dashboard requires a token **even on loopback** (an
@@ -167,10 +173,10 @@ lean on. From `look`, move to `tripwires` when you want scouts to be answered
 with inert decoys (never to verified bots or ordinary visitors — I12). Move
 to `protect` only after reviewing the enforcement limits in
 [known-limits.md]({{ site.baseurl }}/known-limits.html): bans are single-address, short and
-budget-capped (I5, I15), Tor and VPN exits are tagged rather than banned,
-and when a budget is exceeded Mirage drops to observe rather than
-over-ban. `enforcement.kill_switch: true` stops all enforcement instantly
-from anywhere on the ladder.
+budget-capped (I5, I15), and when a budget is exceeded Mirage drops to
+observe rather than over-ban. `enforcement.kill_switch: true` stops all
+enforcement from anywhere on the ladder — on the next `mirage serve`
+restart: the config is read once at boot, never watched.
 
 ## Where to go next
 

@@ -93,6 +93,13 @@ jobs:
       - name: Build the worker
         run: cd packages/mirage-worker && npm run build
 
+      # dist/ is committed because `npm install github:...` ships it: the
+      # registry package must never carry engine code that drifted from
+      # src/. A rebuild over a clean checkout must reproduce it byte for
+      # byte; any diff fails here before it can reach an install.
+      - name: Committed dist is up to date (no src/engine drift)
+        run: git diff --exit-code --stat -- packages/mirage-worker/dist/
+
       - name: Test the worker
         run: cd packages/mirage-worker && npm test
 

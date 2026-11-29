@@ -1,4 +1,4 @@
-"""Mirage decision engine — the Python port of spec/SIGNALS.md v1.1.0.
+"""Mirage decision engine — the Python port of spec/SIGNALS.md v1.1.1.
 
 This module mirrors the Go core and the TypeScript worker semantics exactly:
 the golden vectors (spec/golden-vectors/vectors.json) are the conformance gate
@@ -22,7 +22,7 @@ from .data import CATALOG, PROTECTED_ROUTES, SCANNER_PATHS, UA_SUSPICIOUS, UA_VE
 from .data import Catalog, CatalogEntry
 
 #: Spec version this engine implements (SIGNALS.md header).
-SPEC_VERSION = "1.1.0"
+SPEC_VERSION = "1.1.1"
 
 SignalId = str  # one of the eleven ids in _SIGNAL_TABLE
 SignalClass = str  # "high" | "medium"
@@ -263,7 +263,7 @@ _MAX_SESSIONS = 50_000
 
 
 class Engine:
-    """The deterministic Mirage decision engine (SIGNALS v1.1.0).
+    """The deterministic Mirage decision engine (SIGNALS v1.1.1).
 
     Build one engine, feed requests to :meth:`decide` in order; per-IP
     session state accumulates inside. Not thread-safe (the Go core guards the
@@ -302,16 +302,21 @@ class Engine:
         state = self._state_for(session_key, req.ts_ms)
         cum_before = state.cumulative_score
 
-        # --- session bookkeeping, then window pruning (SIGNALS §7) ---
+        # --- session bookkeeping, then window pruning (SIGNALS §7: windows
+        #     keep only entries inside their trailing window, pruned after
+        #     EVERY request — not only when this request contributes; a
+        #     stale entry otherwise becomes a phantom ua_rotation or
+        #     path_enumeration hundreds of seconds later, pinned by
+        #     v24/v25). The cookie flag is recorded after signal
+        #     evaluation (§6.3 canon: a cookie on the current request does
+        #     not gate no_cookie_persistence — pinned by v27). ---
         state.request_count += 1
-        if req.has_cookie:
-            state.cookie_ever = True
         if req.user_agent != "":
             state.ua_seen.append((req.user_agent, req.ts_ms))
-            _prune_window(state.ua_seen, req.ts_ms, self._rules.ua_window_ms)
+        _prune_window(state.ua_seen, req.ts_ms, self._rules.ua_window_ms)
         if self._is_unknown_path(norm_path):
             state.unknown_paths.append((norm_path, req.ts_ms))
-            _prune_window(state.unknown_paths, req.ts_ms, self._rules.enum_window_ms)
+        _prune_window(state.unknown_paths, req.ts_ms, self._rules.enum_window_ms)
 
         # --- signals, in table order 1→11 (SIGNALS §4). A later signal may
         #     read, but never change, the outcome of an earlier one. ---
@@ -356,10 +361,11 @@ class Engine:
 
         # 8. no_cookie_persistence (SIG-108, gated §6.3): fires only in an
         #    otherwise-clean session — request count >= 5 including this
-        #    request (canon 5), never a cookie (this one included), cumulative
-        #    score 0 before this request, and none of signals 1-7 fired
-        #    (canon 2). headers_sparse / ua_missing / tooling_curl may
-        #    co-fire with it.
+        #    request (canon 5), never a cookie in the session's history
+        #    BEFORE this request (canon: this request's own cookie does
+        #    not gate it, pinned by v27), cumulative score 0 before this
+        #    request, and none of signals 1-7 fired (canon 2).
+        #    headers_sparse / ua_missing / tooling_curl may co-fire.
         predecessors_fired = (
             fired[0] or fired[1] or fired[2] or fired[3] or fired[4] or fired[5] or fired[6]
         )
@@ -413,6 +419,8 @@ class Engine:
 
         # --- record ---
         state.cumulative_score += request_score
+        if req.has_cookie:
+            state.cookie_ever = True
         # Canon decision 6: decoy serving (lead registration + honeytoken
         # minting) happens only on decoy_route; throttle and ban do not serve.
         if verdict == "decoy_route" and decoy_entry is not None:
@@ -472,16 +480,16 @@ class Engine:
         return _strip_trailing_slash(norm_path) in self._scanner_paths
 
     def _is_protected(self, norm_path: str) -> bool:
-        """Protected routes (I4): exact match, or prefix match when the route
-        is a directory form ("/wp-admin/", "/api/") or the path extends it
-        with a segment ("/wp-login.php/…"). "/checkout2" does NOT match
-        "/checkout"."""
+        """Protected routes (I4, §3.3): EXACT on the normalized path —
+        except an entry ending in "/" is a directory prefix and matches
+        everything under it ("/api/" protects "/api/v1/auth", v05/v19).
+        A non-slash entry matches only itself: "/wp-login.php/extra" is
+        NOT protected (config.IsProtected semantics; pinned by v26).
+        "/checkout2" does not match "/checkout"."""
         for route in self._rules.protected_routes:
             if norm_path == route:
                 return True
-            if norm_path.startswith(route) and (
-                route.endswith("/") or norm_path[len(route)] == "/"
-            ):
+            if route.endswith("/") and norm_path.startswith(route):
                 return True
         return False
 

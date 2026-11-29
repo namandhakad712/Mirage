@@ -52,12 +52,12 @@ const ANCHOR_SESSION_KEYS: Record<string, string> = {
   "v20-ip-spoof-rejected": "8959edf6884f2c2e223a9319e83a6982",
 };
 
-describe("golden vectors (spec 1.1.0)", () => {
+describe("golden vectors (spec 1.1.1)", () => {
   it("loads the full conformance corpus", () => {
-    expect(vectors.spec_version).toBe("1.1.0");
+    expect(vectors.spec_version).toBe("1.1.1");
     expect(vectors.protocol_version).toBe("1");
-    expect(vectors.cases.length).toBe(23);
-    expect(vectors.cases.reduce((n, c) => n + c.requests.length, 0)).toBe(74);
+    expect(vectors.cases.length).toBe(27);
+    expect(vectors.cases.reduce((n, c) => n + c.requests.length, 0)).toBe(100);
   });
 
   for (const c of vectors.cases) {
@@ -105,7 +105,7 @@ describe("golden vectors (spec 1.1.0)", () => {
           // Internal consistency: the recorded score is cum_before + request
           // score, and the reason is one of the fired signals (or SIG-000).
           expect(decision.requestScore).toBe(decision.signals.reduce((n, s) => n + s.weight, 0));
-          expect(decision.specVersion).toBe("1.1.0");
+          expect(decision.specVersion).toBe("1.1.1");
 
           if (anchorKey !== undefined) {
             // The two spec-pinned anchors: sha256("203.0.113.7") and

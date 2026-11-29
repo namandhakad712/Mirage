@@ -34,8 +34,8 @@ func TestReplayGoldenVectorsAllPass(t *testing.T) {
 	if code != exitOK {
 		t.Fatalf("exit code = %d, want %d; stderr: %s\nstdout:\n%s", code, exitOK, errOut, out)
 	}
-	if !strings.Contains(out, "23/23 cases passed (74 requests)") {
-		t.Errorf("stdout %q, want all 23 cases and 74 requests passing", out)
+	if !strings.Contains(out, "27/27 cases passed (100 requests)") {
+		t.Errorf("stdout %q, want all 27 cases and 100 requests passing", out)
 	}
 	if strings.Contains(out, "FAIL") {
 		t.Errorf("stdout %q, want no failing cases", out)
@@ -55,11 +55,11 @@ func TestReplayGoldenVectorsJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &rep); err != nil {
 		t.Fatalf("parse JSON report: %v\nreport: %s", err, out)
 	}
-	if !rep.OK || rep.Total != 23 || rep.Passed != 23 || rep.Failed != 0 {
-		t.Errorf("report = ok:%v total:%d passed:%d failed:%d, want ok:true 23/23/0", rep.OK, rep.Total, rep.Passed, rep.Failed)
+	if !rep.OK || rep.Total != 27 || rep.Passed != 27 || rep.Failed != 0 {
+		t.Errorf("report = ok:%v total:%d passed:%d failed:%d, want ok:true 27/27/0", rep.OK, rep.Total, rep.Passed, rep.Failed)
 	}
-	if len(rep.Cases) != 23 {
-		t.Errorf("cases = %d entries, want 23", len(rep.Cases))
+	if len(rep.Cases) != 27 {
+		t.Errorf("cases = %d entries, want 27", len(rep.Cases))
 	}
 }
 
@@ -119,8 +119,8 @@ func TestReplayCorruptedExpectationFails(t *testing.T) {
 		if err := json.Unmarshal([]byte(out), &rep); err != nil {
 			t.Fatalf("parse JSON report: %v\nreport: %s", err, out)
 		}
-		if rep.OK || rep.Failed != 1 || rep.Passed != 22 {
-			t.Errorf("report = ok:%v passed:%d failed:%d, want ok:false 22/1", rep.OK, rep.Passed, rep.Failed)
+		if rep.OK || rep.Failed != 1 || rep.Passed != 26 {
+			t.Errorf("report = ok:%v passed:%d failed:%d, want ok:false 26/1", rep.OK, rep.Passed, rep.Failed)
 		}
 		if len(rep.Cases) == 0 || rep.Cases[0].ID != "v01-clean-browsing" || rep.Cases[0].OK {
 			t.Errorf("cases[0] = %+v, want v01-clean-browsing failing", rep.Cases)

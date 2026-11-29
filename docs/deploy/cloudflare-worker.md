@@ -41,7 +41,7 @@ honest build is plain `tsc`. The output entry point is `dist/worker.js`
 (from `src/worker.ts`).
 
 Run the suite while you are here — it replays the full shared golden-vector
-corpus (20 cases / 68 requests) against the same engine, plus the
+corpus (27 cases / 100 requests) against the same engine, plus the
 cross-engine render fixture:
 
 ```sh
@@ -165,3 +165,14 @@ the full golden-vector corpus shared with the Go implementation.
   with the self-hosted core.
 - `spec/ADAPTER-PROTOCOL.md` — the normative contract the handler
   implements.
+
+
+## Known adapter reduction: header_count cannot include Host
+
+The Workers runtime does not expose the `Host` header on the incoming
+`Headers` object, so the adapter's `header_count` is systematically one
+lower than the Go edge adapter's for the same request. A request the Go
+core counts as 4 headers (no `headers_sparse`) can fire `SIG-109` here.
+The engine contract is unchanged (SIGNALS section 1 requires counting
+Host); this is an adapter-level reduction, listed in
+[known-limits]({{ site.baseurl }}/known-limits.html).

@@ -84,10 +84,10 @@ def _is_allowlisted(case: Dict[str, Any]) -> bool:
 
 def test_corpus_shape() -> None:
     """The full conformance corpus, exactly as pinned by the spec."""
-    assert VECTORS["spec_version"] == "1.1.0"
+    assert VECTORS["spec_version"] == "1.1.1"
     assert VECTORS["protocol_version"] == "1"
-    assert len(_cases()) == 23
-    assert sum(len(c["requests"]) for c in _cases()) == 74
+    assert len(_cases()) == 27
+    assert sum(len(c["requests"]) for c in _cases()) == 100
 
 
 @pytest.mark.parametrize("case", _cases(), ids=lambda c: c["id"])
@@ -124,7 +124,7 @@ def test_case_parity(case: Dict[str, Any]) -> None:
         # after this request, and the request score is the sum of the fired
         # weights.
         assert decision.request_score == sum(s.weight for s in decision.signals), label
-        assert decision.spec_version == "1.1.0", label
+        assert decision.spec_version == "1.1.1", label
 
         if anchor_key is not None:
             # The two spec-pinned anchors (I6: the spoofed X-Forwarded-For in

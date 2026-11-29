@@ -105,7 +105,11 @@ func Load(path string) (*Catalog, error) {
 // override.
 func LoadFS(fallback fs.FS, path string) (*Catalog, error) {
 	raw, err := os.ReadFile(path)
-	if err != nil && fallback != nil && fs.ValidPath(path) {
+	// Only an ABSENT file falls back to the snapshot: a file that exists
+	// but cannot be read fails closed — silently rendering the release's
+	// decoys while the operator believes their catalog is active is the
+	// worst outcome (R13 audit finding).
+	if err != nil && errors.Is(err, fs.ErrNotExist) && fallback != nil && fs.ValidPath(path) {
 		if embedded, embErr := fs.ReadFile(fallback, path); embErr == nil {
 			raw, err = embedded, nil
 		}

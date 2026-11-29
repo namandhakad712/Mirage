@@ -1,6 +1,6 @@
 # Golden vectors — hand-computed derivations
 
-Spec `1.1.0`, protocol `1`, 23 cases, 74 requests. Every expectation below is hand-computed from `spec/SIGNALS.md` and cross-checked by the reference engine in `tools/gen_vectors.py`; the generator exits 1 on any disagreement. All client IPs are RFC 5737 documentation addresses; all hostnames in payloads are RFC 2606 reserved.
+Spec `1.1.1`, protocol `1`, 27 cases, 100 requests. Every expectation below is hand-computed from `spec/SIGNALS.md` and cross-checked by the reference engine in `tools/gen_vectors.py`; the generator exits 1 on any disagreement. All client IPs are RFC 5737 documentation addresses; all hostnames in payloads are RFC 2606 reserved.
 
 ## v01-clean-browsing — 203.0.113.20
 
@@ -236,6 +236,60 @@ Pins section 3 normalization + section 3.3 exact matching, found by the cross-en
 | 1 | GET /.env/ | scanner_path | tag | 25 |
 | 2 | GET /admin/login/ | — | tag | 25 |
 | 3 | GET /phpmyadmin-old | scanner_path | tag | 50 |
+
+## v24-stale-ua-window — 203.0.113.33
+
+Pins section 7 window pruning: windows are pruned after EVERY request, not only when the current request contributes. reqs 1-4: four distinct clean browser UAs (never scored — rotation alone never fires, section 6.2). req5 arrives 310 s later — beyond the 300 s window — with an empty UA and 2 headers on /.env: the four stale UAs are OUTSIDE the window, the current UA is empty, so ua_rotation must NOT fire (the TS/Python ports kept the stale entries and turned this into ban 65). scanner_path 25 + headers_sparse 10 + ua_missing 10 = 45 -> throttle.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /about | — | observe | 0 |
+| 2 | GET /about | — | observe | 0 |
+| 3 | GET /pricing | — | observe | 0 |
+| 4 | GET /blog | — | observe | 0 |
+| 5 | GET /.env | scanner_path, headers_sparse, ua_missing | throttle | 45 |
+
+## v25-stale-enum-window — 203.0.113.34
+
+Same section 7 pin for the enumeration window: reqs 1-7 walk seven distinct unknown paths (below the threshold of 8); req8 arrives 70 s later — beyond the 60 s window — on an eighth unknown path: the seven stale entries are gone, the count is 1, path_enumeration must NOT fire. Clean requests with cookies throughout: all observe.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /u1 | — | observe | 0 |
+| 2 | GET /u2 | — | observe | 0 |
+| 3 | GET /u3 | — | observe | 0 |
+| 4 | GET /u4 | — | observe | 0 |
+| 5 | GET /u5 | — | observe | 0 |
+| 6 | GET /u6 | — | observe | 0 |
+| 7 | GET /u7 | — | observe | 0 |
+| 8 | GET /u8 | — | observe | 0 |
+
+## v26-protected-extension — 203.0.113.35
+
+Pins the section 3.3 protected-route semantics: a non-slash entry matches EXACTLY. /wp-login.php/a1..a8 are NOT protected (and not scanner, decoy or lead) -> they count as unknown paths for enumeration. Eight requests, empty UA, 2 headers: reqs 1-7 score headers_sparse 10 + ua_missing 10 = 20 -> tag (cumulative 20..140); req8's eighth distinct unknown fires path_enumeration: 25 + 10 + 10 = 45 -> throttle, cumulative 185. Had /wp-login.php/extra been protected (the TS/Python prefix reading), the paths would not be unknown and the final verdict would be tag 160.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /wp-login.php/a1 | headers_sparse, ua_missing | tag | 20 |
+| 2 | GET /wp-login.php/a2 | headers_sparse, ua_missing | tag | 40 |
+| 3 | GET /wp-login.php/a3 | headers_sparse, ua_missing | tag | 60 |
+| 4 | GET /wp-login.php/a4 | headers_sparse, ua_missing | tag | 80 |
+| 5 | GET /wp-login.php/a5 | headers_sparse, ua_missing | tag | 100 |
+| 6 | GET /wp-login.php/a6 | headers_sparse, ua_missing | tag | 120 |
+| 7 | GET /wp-login.php/a7 | headers_sparse, ua_missing | tag | 140 |
+| 8 | GET /wp-login.php/a8 | path_enumeration, headers_sparse, ua_missing | throttle | 185 |
+
+## v27-cookie-present-gate — 203.0.113.36
+
+Pins the section 6.3 cookie gate: no_cookie_persistence reads the session's history BEFORE this request's own cookie is recorded — a cookie on the current request does not gate it. reqs 1-4: clean cookieless browsing (unknown paths, below every threshold). req5 presents a cookie for the first time: count 5 >= 5, cookie_ever still false at evaluation time, cumulative 0, nothing else fired -> no_cookie_persistence 15 -> tag.
+
+| # | request | signals | verdict | score |
+| --- | --- | --- | --- | --- |
+| 1 | GET /p1 | — | observe | 0 |
+| 2 | GET /p2 | — | observe | 0 |
+| 3 | GET /p3 | — | observe | 0 |
+| 4 | GET /p4 | — | observe | 0 |
+| 5 | GET /p5 | no_cookie_persistence | tag | 15 |
 
 ## Canon decisions (recorded to keep implementations honest)
 

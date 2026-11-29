@@ -41,7 +41,7 @@ failing.
 
 ## Golden vectors: the executable contract
 
-`spec/golden-vectors/vectors.json` (23 cases, 74 requests) plus
+`spec/golden-vectors/vectors.json` (27 cases, 100 requests) plus
 `renders.json` are the contract any port must satisfy: identical signals,
 verdicts, scores and reason codes on every request, and byte-identical
 decoy renders. If you implement or wrap Mirage's engine, replay the
@@ -68,8 +68,9 @@ decide, asynchronous event:
    (`observe|tag|decoy_route|throttle|ban`), `action`
    (`pass|serve_decoy|throttle|ban`), `session_key`, `reason_code`,
    `request_score`, `score` (session cumulative after the request),
-   `signals` and `ban_ttl_ms` (set only on ban). Reason codes render in
-   plain English from `data/reason-texts.txt`.
+   `signals` and `ban_ttl_ms` (set only on ban). Reason codes are raw
+   (`SIG-101` and friends) — the plain-English renderings are the
+   browser playground's, not this API's.
 3. **Honor the actions.** `pass` forwards unmodified; `serve_decoy`
    renders locally, never a network fetch; `throttle` is local and capped;
    `ban` blocks only when enforcement is enabled for the site (I9).

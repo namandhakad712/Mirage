@@ -15,7 +15,7 @@ import { sha256Hex } from "../src/sha256";
 function makeDecision(verdict: Verdict, overrides: Partial<Decision> = {}): Decision {
   return {
     sessionKey: "fec52565aa0cf18f57d7cf5b3ac72850",
-    specVersion: "1.1.0",
+    specVersion: "1.1.1",
     signals: [],
     requestScore: 0,
     score: 0,
