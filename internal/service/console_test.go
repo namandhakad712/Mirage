@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mirage-shield/mirage/internal/config"
-	"github.com/mirage-shield/mirage/internal/connectors"
+	"github.com/namandhakad712/Mirage/internal/config"
+	"github.com/namandhakad712/Mirage/internal/connectors"
 )
 
 // The console tests cover three surfaces: the /api/overview fold, the

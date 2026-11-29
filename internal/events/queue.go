@@ -9,7 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // Queue capacity bounds. The protocol default is 10 000 events.

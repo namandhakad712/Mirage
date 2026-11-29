@@ -6,9 +6,9 @@
 // deterministic, synchronous and side-effect free apart from its per-IP
 // session map (see the known-limits note at MAX_SESSIONS below).
 
-import { sha256Hex } from "./sha256";
-import { CATALOG, PROTECTED_ROUTES, SCANNER_PATHS, UA_SUSPICIOUS, UA_VERIFIED_BOTS } from "./generated/data";
-import type { Catalog, CatalogEntry } from "./generated/data";
+import { sha256Hex } from "./sha256.js";
+import { CATALOG, PROTECTED_ROUTES, SCANNER_PATHS, UA_SUSPICIOUS, UA_VERIFIED_BOTS } from "./generated/data.js";
+import type { Catalog, CatalogEntry } from "./generated/data.js";
 
 export const SPEC_VERSION = "1.1.0";
 

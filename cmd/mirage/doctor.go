@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"text/tabwriter"
 
-	"github.com/mirage-shield/mirage/internal/config"
-	"github.com/mirage-shield/mirage/internal/model"
-	"github.com/mirage-shield/mirage/internal/store"
+	"github.com/namandhakad712/Mirage/internal/config"
+	"github.com/namandhakad712/Mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/store"
 )
 
 // check is one doctor finding: a named probe, its outcome, and a detail

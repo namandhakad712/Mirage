@@ -34,14 +34,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mirage-shield/mirage/internal/config"
-	"github.com/mirage-shield/mirage/internal/connectors"
-	"github.com/mirage-shield/mirage/internal/decoy"
-	"github.com/mirage-shield/mirage/internal/detect"
-	"github.com/mirage-shield/mirage/internal/enforce"
-	"github.com/mirage-shield/mirage/internal/events"
-	"github.com/mirage-shield/mirage/internal/model"
-	"github.com/mirage-shield/mirage/internal/store"
+	"github.com/namandhakad712/Mirage/internal/config"
+	"github.com/namandhakad712/Mirage/internal/connectors"
+	"github.com/namandhakad712/Mirage/internal/decoy"
+	"github.com/namandhakad712/Mirage/internal/detect"
+	"github.com/namandhakad712/Mirage/internal/enforce"
+	"github.com/namandhakad712/Mirage/internal/events"
+	"github.com/namandhakad712/Mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/store"
 )
 
 // connectorApplyTimeout bounds the asynchronous connector fan-out. Five

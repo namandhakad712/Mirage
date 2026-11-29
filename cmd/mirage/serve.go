@@ -12,12 +12,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mirage-shield/mirage/internal/config"
-	"github.com/mirage-shield/mirage/internal/detect"
-	"github.com/mirage-shield/mirage/internal/edge"
-	"github.com/mirage-shield/mirage/internal/enforce"
-	"github.com/mirage-shield/mirage/internal/model"
-	"github.com/mirage-shield/mirage/internal/service"
+	"github.com/namandhakad712/Mirage/internal/config"
+	"github.com/namandhakad712/Mirage/internal/detect"
+	"github.com/namandhakad712/Mirage/internal/edge"
+	"github.com/namandhakad712/Mirage/internal/enforce"
+	"github.com/namandhakad712/Mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/service"
 )
 
 // Default bind addresses. The proxy listens on the config's listen key

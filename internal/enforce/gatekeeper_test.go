@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 func mustPrefixes(t *testing.T, items ...string) []netip.Prefix {

@@ -5,7 +5,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // MemoryStore is the in-process Store for tests and the worker-parity

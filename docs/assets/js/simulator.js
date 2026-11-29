@@ -1043,8 +1043,56 @@ function arithmeticPanel(decision) {
 const RUNG_ORDER = ["observe", "tag", "decoy_route", "throttle", "ban"];
 const RUNG_CLASS = { observe: "pass", tag: "tag", decoy_route: "decoy", throttle: "throttle", ban: "ban" };
 
+// Score meter scale: 0..90+ linear, thresholds at the four rung edges.
+// Pure presentation — reads the same arithmetic the ladder reads.
+const METER_MAX = 90;
+const METER_THRESHOLDS = [15, 25, 40, 60];
+
+function meterPct(v) {
+  return Math.max(0, Math.min(100, (v / METER_MAX) * 100));
+}
+
+function scoreMeter(decision) {
+  if (decision.neverScored) return "";
+  const req = decision.arithmetic.requestScore;
+  const cum = decision.arithmetic.scoreAfter;
+  let zones = "";
+  const edges = [0].concat(METER_THRESHOLDS, [METER_MAX]);
+  const zoneCls = ["z-observe", "z-tag", "z-decoy", "z-throttle", "z-ban"];
+  for (let i = 0; i < 5; i++) {
+    const left = meterPct(edges[i]);
+    const width = meterPct(edges[i + 1]) - left;
+    zones += '<span class="sim-meter-zone ' + zoneCls[i] + '" style="left:' + left + "%;width:" + width + '%"></span>';
+  }
+  let ticks = "";
+  for (const t of METER_THRESHOLDS) {
+    ticks += '<span class="sim-meter-tick" style="left:' + meterPct(t) + '%"></span>';
+  }
+  const reqPct = meterPct(req);
+  const cumPct = meterPct(cum);
+  const cumMark =
+    cum > req
+      ? '<span class="sim-meter-mark is-cum" style="left:' + cumPct + '%"><code>cum ' + cum + "</code></span>"
+      : "";
+  return (
+    '<div class="sim-meter">' +
+    '<div class="sim-meter-track">' + zones + ticks +
+    '<span class="sim-meter-fill" style="width:' + reqPct + '%"></span>' +
+    '<span class="sim-meter-mark is-req" style="left:' + reqPct + '%"><code>req ' + req + "</code></span>" +
+    cumMark +
+    "</div>" +
+    '<div class="sim-meter-scale" aria-hidden="true">' +
+    [0, 15, 25, 40, 60, 90]
+      .map((v, i) => '<span style="left:' + meterPct(v) + '%">' + (i === 5 ? "90+" : v) + "</span>")
+      .join("") +
+    "</div>" +
+    '<p class="sim-meter-cap">request score ' + req + (cum > req ? " · cumulative " + cum : "") + " · the filled bar is the request's own score; a second marker is the session cumulative after it</p>" +
+    "</div>"
+  );
+}
+
 function ladderPanel(decision) {
-  let html = '<ol class="sim-ladder">';
+  let html = scoreMeter(decision) + '<ol class="sim-ladder">';
   for (const rung of decision.ladder) {
     const isCurrent = rung.verdict === decision.verdict;
     const cls = "sim-rung sim-r-" + RUNG_CLASS[rung.verdict] + (isCurrent ? " is-current" : "") + (rung.holds && !isCurrent ? " is-held" : "");

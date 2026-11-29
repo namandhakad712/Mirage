@@ -7,9 +7,9 @@
 // noindex header set exactly once (I12). The v1 catalog bodies contain no
 // timestamp placeholders, so renderDecoy takes no ts argument.
 
-import { sha256Bytes, sha256Hex } from "./sha256";
-import { mintHoneytoken } from "./engine";
-import type { CatalogEntry, CatalogPersona } from "./generated/data";
+import { sha256Bytes, sha256Hex } from "./sha256.js";
+import { mintHoneytoken } from "./engine.js";
+import type { CatalogEntry, CatalogPersona } from "./generated/data.js";
 
 export interface RenderedDecoy {
   readonly body: string;

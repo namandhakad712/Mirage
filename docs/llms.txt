@@ -38,6 +38,7 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 
 ## Deployment
 
+- [Install](https://namandhakad712.github.io/Mirage/deploy/install.html): Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source.
 - [Quickstart](https://namandhakad712.github.io/Mirage/deploy/quickstart.html): The shortest honest path to a running Mirage: build, check, configure, watch the first decisions.
 - [nginx Topology](https://namandhakad712.github.io/Mirage/deploy/nginx.html): Run Mirage as a transparent proxy behind nginx: X-Forwarded-For handling, trusted proxies, the deny map and the fail-open contract.
 - [Cloudflare Worker](https://namandhakad712.github.io/Mirage/deploy/cloudflare-worker.html): Build, configure and deploy the zero-dependency worker port, including secrets and shared-data regeneration.

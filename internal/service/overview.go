@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // Overview constants. The overview is a pulse check, not an analytics

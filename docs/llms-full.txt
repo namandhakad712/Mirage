@@ -2437,6 +2437,105 @@ this page runs.
 <script type="module" src="{{ site.baseurl }}/assets/js/simulator.js"></script>
 
 ==============================================================================
+# Install
+
+> Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source.
+Source: deploy/install.md — https://namandhakad712.github.io/Mirage/deploy/install.html
+
+Every command on this page has actually been run, and what it produced
+was checked. Nothing is listed here that was not installed and executed
+from a clean state at least once.
+
+## Go core — the CLI
+
+```sh
+go install github.com/namandhakad712/Mirage/cmd/mirage@latest
+```
+
+Requires Go 1.23 or newer. Installs the `mirage` binary into
+`$(go env GOPATH)/bin` — `serve` (transparent proxy + dashboard),
+`doctor`, `init`, `posture`, `replay`, `version`. The module path is
+the repository itself, so the proxy resolves it straight from the tag.
+
+## Node / TypeScript — the engine as a library
+
+```sh
+npm install github:namandhakad712/Mirage
+```
+
+Installs `@mirage-shield/engine`: the SIGNALS v1.1.0 decision engine —
+eleven deterministic signals, the verdict ladder, decoy routing — with
+zero runtime dependencies and TypeScript declarations included. The
+built `dist/` ships in the repository, so the package installs with
+lifecycle scripts blocked (npm 11's default) and needs no build step:
+
+```js
+import { Engine, defaultRules } from "@mirage-shield/engine";
+
+const engine = new Engine(defaultRules());
+const decision = engine.decide({
+  method: "GET",
+  path: "/.env",
+  clientIp: "203.0.113.7",
+  userAgent: "Mozilla/5.0",
+  headerCount: 8,
+  hasCookie: false,
+  tsMs: Date.now(),
+  allowlisted: false,
+});
+// decision.verdict === "decoy_route", decision.score === 25
+```
+
+The same engine runs at the edge (the Cloudflare Worker) and in the
+browser ([the playground]({{ site.baseurl }}/playground.html)) — all
+three are held to the [golden vectors]({{ site.baseurl }}/spec/golden-vectors/HAND-COMPUTED.html).
+
+## Cloudflare Worker — the edge
+
+```sh
+git clone https://github.com/namandhakad712/Mirage
+cd Mirage/packages/mirage-worker
+npm install
+npm run build
+npx wrangler deploy
+```
+
+The [Worker guide]({{ site.baseurl }}/deploy/cloudflare-worker.html)
+covers the wrangler configuration, the boundary of what the edge port
+does, and how CI holds it to vector parity with the Go core.
+
+## From source — everything
+
+```sh
+git clone https://github.com/namandhakad712/Mirage
+cd Mirage
+make check   # fmt, vet, race tests, golden vectors, slop scan
+make build
+```
+
+The [quickstart]({{ site.baseurl }}/deploy/quickstart.html) walks the
+whole path from clone to a running `look`-mode instance.
+
+## What is deliberately not here
+
+No Docker image is published, because one has never been built and
+verified here; an untested `docker run` line would be a lie with a
+shell prompt. No Homebrew formula for the same reason. When one is
+actually built and run, it appears on this page with the command that
+was verified — not before.
+
+## Versions
+
+| What | Version |
+| --- | --- |
+| Current release | v0.2.0 |
+| Signal spec | SIGNALS v1.1.0 |
+| Adapter protocol | v1 |
+| Decoy catalog | v1 |
+| Golden vectors | 20 cases, 68 requests |
+| Licenses | AGPL-3.0 (Go core) · Apache-2.0 (Worker, engine package) |
+
+==============================================================================
 # Quickstart
 
 > The shortest honest path to a running Mirage: build, check, configure, watch the first decisions.
@@ -2449,10 +2548,10 @@ decisions.
 ## Status: what runs today
 
 **Shipped and tested:** the components listed in this section, each behind
-the repo's gates — v0.1.0 is the first tagged
-[release](https://github.com/namandhakad712/Mirage/releases/tag/v0.1.0),
-and the [changelog]({{ site.baseurl }}/changelog.html) tracks everything
-after it under `[Unreleased]`. The normative specs and golden vectors; the Go core
+the repo's gates — v0.2.0 is the current tagged
+[release](https://github.com/namandhakad712/Mirage/releases), and the
+[changelog]({{ site.baseurl }}/changelog.html) tracks every release and
+everything unreleased. The normative specs and golden vectors; the Go core
 (config, model, store, events, enforce, connectors); the SIGNALS v1.1.0
 detection engine; the decoy data layer; the in-process HTTP edge
 middleware (`internal/edge`); the `mirage` CLI — `serve`, `doctor`,
@@ -3218,7 +3317,42 @@ All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
 
-## [Unreleased]
+## [0.2.0] - 2026-11-29
+
+### Added — 2026-11-29 (install + visual system round)
+
+- **`go install` works**: the Go module path is now the real repository
+  path (`github.com/namandhakad712/Mirage`), so
+  `go install github.com/namandhakad712/Mirage/cmd/mirage@latest`
+  installs the CLI from the public tag. Verified against the proxy.
+- **npm package** `@mirage-shield/engine` — the SIGNALS v1.1.0 decision
+  engine as a library, installable straight from the repository:
+  `npm install github:namandhakad712/Mirage`. The built `dist/` ships in
+  the tree so the package works with install scripts blocked (npm 11
+  default), and emits `.d.ts` declarations. Verified end-to-end:
+  fresh project, scripts-blocked tarball install, engine imported in
+  Node ESM, hand-computed vector expectations reproduced exactly
+  (decoy_route 25 on `/.env`; ban 65 on the lead follow-up).
+- **Install page** (deploy section): one-liners for Go, npm and the
+  Cloudflare Worker, the from-source path, and what is deliberately
+  not shipped (no Docker image — never built unverified).
+- **README visual system**: badges, a decision-path diagram, the signal
+  table, the demo GIF of the playground and a real console screenshot,
+  install one-liners and the citation section.
+- **Playground score meter**: the ladder panel now draws a threshold
+  strip (15/25/40/60 on a 0-90+ scale) with the request score filled
+  and the session cumulative marked — parity unchanged (20/20 cases,
+  68/68 requests exact).
+
+### Changed — 2026-11-29 (breaking)
+
+- **Go module path renamed** `github.com/mirage-shield/mirage` →
+  `github.com/namandhakad712/Mirage` so the module resolves from the
+  repository that actually serves it. Breaking for anyone importing
+  the old vanity path (which the public proxy could never serve).
+- Worker `dist/` is committed (was gitignored) and the build emits
+  declarations; relative imports carry `.js` specifiers so the emitted
+  ES modules load in plain Node, not only under bundlers.
 
 ### Added — 2026-11-29 (critics review + paper + design system round)
 
@@ -3483,7 +3617,7 @@ publish unless the full `make check` gate is green.
 
 ### Added — 2026-11-26 (core round)
 
-- Go module `github.com/mirage-shield/mirage` and `internal/model`: the
+- Go module `github.com/namandhakad712/Mirage` and `internal/model`: the
   shared decision types, fail-open semantics, session key
   `sha256(ip)[:32]`, the right-to-left trusted-proxy client-IP walk with
   malformed-hop skipping and peer fallback, never-scored / never-banned

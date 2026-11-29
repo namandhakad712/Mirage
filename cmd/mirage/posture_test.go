@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mirage-shield/mirage/internal/config"
+	"github.com/namandhakad712/Mirage/internal/config"
 )
 
 // postureJSON is the decoded --json shape of the posture report.

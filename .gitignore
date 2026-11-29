@@ -15,7 +15,9 @@ go.work.sum
 # Node / Cloudflare Worker
 node_modules/
 .wrangler/
-dist/
+# NOTE: packages/mirage-worker/dist IS committed — the npm package
+# (@mirage-shield/engine, installable straight from this repository)
+# must work with install scripts blocked, so the built dist ships.
 *.tsbuildinfo
 
 # Local state

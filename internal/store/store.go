@@ -17,7 +17,7 @@ import (
 	"encoding/hex"
 	"errors"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // Limit handling shared by every Store method that takes a limit.

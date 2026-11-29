@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // Unit tests beyond the golden vectors: window semantics, session store

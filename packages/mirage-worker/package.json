@@ -1,6 +1,6 @@
 {
   "name": "@mirage-shield/mirage-worker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "Apache-2.0",
   "description": "Mirage edge adapter: Cloudflare Worker port of the SIGNALS v1.1.0 decision engine",
@@ -21,6 +21,17 @@
     "edge"
   ],
   "files": ["src", "dist", "scripts", "README.md", "LICENSE"],
+  "main": "./dist/engine.js",
+  "types": "./dist/engine.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/engine.d.ts",
+      "default": "./dist/engine.js"
+    },
+    "./worker": "./dist/worker.js",
+    "./render": "./dist/render.js",
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "vitest run",

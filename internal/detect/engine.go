@@ -17,7 +17,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // Signal indices in evaluation order (SIGNALS.md section 4, table rows

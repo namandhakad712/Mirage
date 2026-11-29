@@ -1,0 +1,42 @@
+{
+  "name": "@mirage-shield/engine",
+  "version": "0.2.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "The Mirage SIGNALS v1.1.0 decision engine as a library: eleven deterministic signals, the verdict ladder, decoy routing — zero runtime dependencies, identical to the Go core on all 20 golden vectors.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/namandhakad712/Mirage.git"
+  },
+  "homepage": "https://namandhakad712.github.io/Mirage/",
+  "bugs": "https://github.com/namandhakad712/Mirage/issues",
+  "keywords": [
+    "security",
+    "deception",
+    "honeypot",
+    "tripwires",
+    "decoys",
+    "bot-management",
+    "cloudflare-workers",
+    "edge"
+  ],
+  "files": [
+    "packages/mirage-worker/dist",
+    "packages/mirage-worker/src",
+    "packages/mirage-worker/LICENSE"
+  ],
+  "main": "./packages/mirage-worker/dist/engine.js",
+  "types": "./packages/mirage-worker/dist/engine.d.ts",
+  "exports": {
+    ".": {
+      "types": "./packages/mirage-worker/dist/engine.d.ts",
+      "default": "./packages/mirage-worker/dist/engine.js"
+    },
+    "./worker": "./packages/mirage-worker/dist/worker.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "prepare": "cd packages/mirage-worker && npm install && npm run build",
+    "test": "cd packages/mirage-worker && npm test"
+  }
+}

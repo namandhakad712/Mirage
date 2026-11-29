@@ -947,6 +947,51 @@
       ]
     },
     {
+      "url": "/deploy/install.html",
+      "title": "Install",
+      "description": "Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source.",
+      "category": "deploy",
+      "order": 0,
+      "section": "Deployment",
+      "sections": [
+        {
+          "id": "",
+          "heading": "",
+          "text": "Every command on this page has actually been run, and what it produced was checked. Nothing is listed here that was not installed and executed from a clean state at least once."
+        },
+        {
+          "id": "go-core--the-cli",
+          "heading": "Go core — the CLI",
+          "text": "Requires Go 1.23 or newer. Installs the mirage binary into $(go env GOPATH)/bin — serve (transparent proxy + dashboard), doctor, init, posture, replay, version. The module path is the repository itself, so the proxy resolves it straight from the tag."
+        },
+        {
+          "id": "node--typescript--the-engine-as-a-library",
+          "heading": "Node / TypeScript — the engine as a library",
+          "text": "Installs @mirage-shield/engine: the SIGNALS v1.1.0 decision engine — eleven deterministic signals, the verdict ladder, decoy routing — with zero runtime dependencies and TypeScript declarations included. The built dist/ ships in the repository, so the package installs with lifecycle scripts blocked (npm 11's default) and needs no build step: The same engine runs at the edge (the Cloudflare Worker) and in the browser (the playground) — all three are held to the golden vectors."
+        },
+        {
+          "id": "cloudflare-worker--the-edge",
+          "heading": "Cloudflare Worker — the edge",
+          "text": "The Worker guide covers the wrangler configuration, the boundary of what the edge port does, and how CI holds it to vector parity with the Go core."
+        },
+        {
+          "id": "from-source--everything",
+          "heading": "From source — everything",
+          "text": "The quickstart walks the whole path from clone to a running look-mode instance."
+        },
+        {
+          "id": "what-is-deliberately-not-here",
+          "heading": "What is deliberately not here",
+          "text": "No Docker image is published, because one has never been built and verified here; an untested docker run line would be a lie with a shell prompt. No Homebrew formula for the same reason. When one is actually built and run, it appears on this page with the command that was verified — not before."
+        },
+        {
+          "id": "versions",
+          "heading": "Versions",
+          "text": "What Version Current release v0.2.0 Signal spec SIGNALS v1.1.0 Adapter protocol v1 Decoy catalog v1 Golden vectors 20 cases, 68 requests Licenses AGPL-3.0 (Go core) · Apache-2.0 (Worker, engine package)"
+        }
+      ]
+    },
+    {
       "url": "/deploy/quickstart.html",
       "title": "Quickstart",
       "description": "The shortest honest path to a running Mirage: build, check, configure, watch the first decisions.",
@@ -962,7 +1007,7 @@
         {
           "id": "status-what-runs-today",
           "heading": "Status: what runs today",
-          "text": "Shipped and tested: the components listed in this section, each behind the repo's gates — v0.1.0 is the first tagged release, and the changelog tracks everything after it under Unreleased. The normative specs and golden vectors; the Go core (config, model, store, events, enforce, connectors); the SIGNALS v1.1.0 detection engine; the decoy data layer; the in-process HTTP edge middleware (internal/edge); the mirage CLI — serve, doctor, init, posture, replay, version (cmd/mirage); the fault-injection lab; and the Cloudflare Worker port. Every gate runs in CI on every push: make check (fmt, vet, build, race tests, golden-vector cross-check, slop scan), the worker's npm build + test suite, and the docs-site gates. Run the Go core in front of an upstream with mirage serve --upstream …, or put the Cloudflare Worker at the edge — same signals, same vectors, same verdicts."
+          "text": "Shipped and tested: the components listed in this section, each behind the repo's gates — v0.2.0 is the current tagged release, and the changelog tracks every release and everything unreleased. The normative specs and golden vectors; the Go core (config, model, store, events, enforce, connectors); the SIGNALS v1.1.0 detection engine; the decoy data layer; the in-process HTTP edge middleware (internal/edge); the mirage CLI — serve, doctor, init, posture, replay, version (cmd/mirage); the fault-injection lab; and the Cloudflare Worker port. Every gate runs in CI on every push: make check (fmt, vet, build, race tests, golden-vector cross-check, slop scan), the worker's npm build + test suite, and the docs-site gates. Run the Go core in front of an upstream with mirage serve --upstream …, or put the Cloudflare Worker at the edge — same signals, same vectors, same verdicts."
         },
         {
           "id": "what-you-need",
@@ -1215,9 +1260,19 @@
           "text": "All notable changes to Mirage are documented here. Format follows Keep a Changelog; versions follow SemVer. Dates are UTC."
         },
         {
-          "id": "unreleased",
-          "heading": "Unreleased",
+          "id": "020---2026-11-29",
+          "heading": "0.2.0 - 2026-11-29",
           "text": ""
+        },
+        {
+          "id": "added--2026-11-29-install--visual-system-round",
+          "heading": "Added — 2026-11-29 (install + visual system round)",
+          "text": "go install works: the Go module path is now the real repository path (github.com/namandhakad712/Mirage), so go install github.com/namandhakad712/Mirage/cmd/mirage@latest installs the CLI from the public tag. Verified against the proxy. npm package @mirage-shield/engine — the SIGNALS v1.1.0 decision engine as a library, installable straight from the repository: npm install github:namandhakad712/Mirage. The built dist/ ships in the tree so the package works with install scripts blocked (npm 11 default), and emits .d.ts declarations. Verified end-to-end: fresh project, scripts-blocked tarball install, engine imported in Node ESM, hand-computed vector expectations reproduced exactly (decoy_route 25 on /.env; ban 65 on the lead follow-up). Install page (deploy section): one-liners for Go, npm and the Cloudflare Worker, the from-source path, and what is deliberately not shipped (no Docker image — never built unverified). README visual system: badges, a decision-path diagram, the signal table, the demo GIF of the playground and a real console screenshot, install one-liners and the citation section. Playground score meter: the ladder panel now draws a threshold strip (15/25/40/60 on a 0-90+ scale) with the request score filled and the session cumulative marked — parity unchanged (20/20 cases, 68/68 requests exact)."
+        },
+        {
+          "id": "changed--2026-11-29-breaking",
+          "heading": "Changed — 2026-11-29 (breaking)",
+          "text": "Go module path renamed github.com/mirage-shield/mirage → github.com/namandhakad712/Mirage so the module resolves from the repository that actually serves it. Breaking for anyone importing the old vanity path (which the public proxy could never serve). Worker dist/ is committed (was gitignored) and the build emits declarations; relative imports carry .js specifiers so the emitted ES modules load in plain Node, not only under bundlers."
         },
         {
           "id": "added--2026-11-29-critics-review--paper--design-system-round",
@@ -1267,7 +1322,7 @@
         {
           "id": "added--2026-11-26-core-round",
           "heading": "Added — 2026-11-26 (core round)",
-          "text": "Go module github.com/mirage-shield/mirage and internal/model: the shared decision types, fail-open semantics, session key sha256(ip):32, the right-to-left trusted-proxy client-IP walk with malformed-hop skipping and peer fallback, never-scored / never-banned ranges (loopback, RFC 1918, CGNAT, link-local, TEST-NET), and the reason-text sanitizer. internal/config: strict YAML loading with fail-closed unknown-key rejection, all policy thresholds and protected routes, loopback dashboard token requirement, mode validation (look | tripwires | protect). internal/store: SQLite (WAL) and in-memory session stores behind one interface, versioned schema with safe migration, session state with 30-minute expiry reset. internal/events: bounded drop-oldest event queue with a drainable snapshot for the dashboard. internal/enforce: verdict gatekeeper — tag always allowed, throttle and ban gated behind the kill switch and per-verdict budgets; budgets never fail-open a hard verdict's proof chain (honeytoken_use). internal/connectors: denyfile (source-suffix lines), webhook with HMAC-SHA256 signing and replay guard, CrowdSec LAPI decision pull, Cloudflare firewall-rule adapter, all behind one retry envelope (bounded attempts, exponential backoff with jitter, 429 Retry-After honored); every connector is fail-open by design and tested to be. Normative signal specification v1.1.0 (spec/SIGNALS.md): 11 signals with fixed weights, classes and reason codes; the verdict ladder (observe / tag / decoy_route / throttle / ban) with the protected-route cap and the honeytoken exception; the three gating rules (curl, UA rotation, cookie persistence); session state, expiry and scoring semantics; five normative worked examples. Adapter protocol v1 (spec/ADAPTER-PROTOCOL.md): DecisionRequest / Decision / Event shapes, hard deadlines, the reserved fail-open decision, and six conformance requirements. Decoy catalog spec v1 (spec/DECOY-CATALOG.md) plus the catalog itself (spec/decoy-catalog/catalog.yaml): three personas, six entries, inert-body templates, seeded placeholders, honeytoken minting, and the pollution suite definition. Shared data files used verbatim by every implementation (data/scanner-paths.txt, ua-suspicious.txt, ua-verified-bots.txt, reserved-hosts.txt, token-formats.md, reason-texts.txt). Golden vectors: 20 cases, 68 requests (spec/golden-vectors/), hand-computed derivations (HAND-COMPUTED.md) cross-checked by an independent reference engine (tools/gen_vectors.py) that refuses to emit on any disagreement. Vector canon decisions recorded (ungating set, tie-breaks, unknown-path exclusion, decoy serving semantics). Spec amendment during vector cross-check: throttle now escalates on the request's own score only (history never escalates past tag)."
+          "text": "Go module github.com/namandhakad712/Mirage and internal/model: the shared decision types, fail-open semantics, session key sha256(ip):32, the right-to-left trusted-proxy client-IP walk with malformed-hop skipping and peer fallback, never-scored / never-banned ranges (loopback, RFC 1918, CGNAT, link-local, TEST-NET), and the reason-text sanitizer. internal/config: strict YAML loading with fail-closed unknown-key rejection, all policy thresholds and protected routes, loopback dashboard token requirement, mode validation (look | tripwires | protect). internal/store: SQLite (WAL) and in-memory session stores behind one interface, versioned schema with safe migration, session state with 30-minute expiry reset. internal/events: bounded drop-oldest event queue with a drainable snapshot for the dashboard. internal/enforce: verdict gatekeeper — tag always allowed, throttle and ban gated behind the kill switch and per-verdict budgets; budgets never fail-open a hard verdict's proof chain (honeytoken_use). internal/connectors: denyfile (source-suffix lines), webhook with HMAC-SHA256 signing and replay guard, CrowdSec LAPI decision pull, Cloudflare firewall-rule adapter, all behind one retry envelope (bounded attempts, exponential backoff with jitter, 429 Retry-After honored); every connector is fail-open by design and tested to be. Normative signal specification v1.1.0 (spec/SIGNALS.md): 11 signals with fixed weights, classes and reason codes; the verdict ladder (observe / tag / decoy_route / throttle / ban) with the protected-route cap and the honeytoken exception; the three gating rules (curl, UA rotation, cookie persistence); session state, expiry and scoring semantics; five normative worked examples. Adapter protocol v1 (spec/ADAPTER-PROTOCOL.md): DecisionRequest / Decision / Event shapes, hard deadlines, the reserved fail-open decision, and six conformance requirements. Decoy catalog spec v1 (spec/DECOY-CATALOG.md) plus the catalog itself (spec/decoy-catalog/catalog.yaml): three personas, six entries, inert-body templates, seeded placeholders, honeytoken minting, and the pollution suite definition. Shared data files used verbatim by every implementation (data/scanner-paths.txt, ua-suspicious.txt, ua-verified-bots.txt, reserved-hosts.txt, token-formats.md, reason-texts.txt). Golden vectors: 20 cases, 68 requests (spec/golden-vectors/), hand-computed derivations (HAND-COMPUTED.md) cross-checked by an independent reference engine (tools/gen_vectors.py) that refuses to emit on any disagreement. Vector canon decisions recorded (ungating set, tie-breaks, unknown-path exclusion, decoy serving semantics). Spec amendment during vector cross-check: throttle now escalates on the request's own score only (history never escalates past tag)."
         },
         {
           "id": "added--2026-11-26-foundation-round",

@@ -11,11 +11,11 @@
 // Zero runtime dependencies: imports are this package's own modules and the
 // generated data snapshot only.
 
-import { Engine, defaultRules } from "./engine";
-import type { Decision, Request as MirageRequest, Verdict } from "./engine";
-import { renderDecoy } from "./render";
-import { CATALOG } from "./generated/data";
-import type { CatalogEntry, CatalogPersona } from "./generated/data";
+import { Engine, defaultRules } from "./engine.js";
+import type { Decision, Request as MirageRequest, Verdict } from "./engine.js";
+import { renderDecoy } from "./render.js";
+import { CATALOG } from "./generated/data.js";
+import type { CatalogEntry, CatalogPersona } from "./generated/data.js";
 
 export interface Env {
   /**

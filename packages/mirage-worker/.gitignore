@@ -1,3 +1,5 @@
 node_modules/
-dist/
+# dist/ IS committed: the root package (@mirage-shield/engine, installed
+# straight from this repository) must work with install scripts blocked,
+# so the built output ships. `npm run build` regenerates it.
 *.tsbuildinfo

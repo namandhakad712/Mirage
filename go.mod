@@ -1,4 +1,4 @@
-module github.com/mirage-shield/mirage
+module github.com/namandhakad712/Mirage
 
 go 1.23.0
 

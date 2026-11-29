@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 
 	// Registers the "sqlite" driver (pure Go, no cgo). Imported for its
 	// side effect only.

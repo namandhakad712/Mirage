@@ -12,10 +12,10 @@ decisions.
 ## Status: what runs today
 
 **Shipped and tested:** the components listed in this section, each behind
-the repo's gates — v0.1.0 is the first tagged
-[release](https://github.com/namandhakad712/Mirage/releases/tag/v0.1.0),
-and the [changelog]({{ site.baseurl }}/changelog.html) tracks everything
-after it under `[Unreleased]`. The normative specs and golden vectors; the Go core
+the repo's gates — v0.2.0 is the current tagged
+[release](https://github.com/namandhakad712/Mirage/releases), and the
+[changelog]({{ site.baseurl }}/changelog.html) tracks every release and
+everything unreleased. The normative specs and golden vectors; the Go core
 (config, model, store, events, enforce, connectors); the SIGNALS v1.1.0
 detection engine; the decoy data layer; the in-process HTTP edge
 middleware (`internal/edge`); the `mirage` CLI — `serve`, `doctor`,

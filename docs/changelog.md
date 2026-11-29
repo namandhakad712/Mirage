@@ -10,7 +10,42 @@ All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
 
-## [Unreleased]
+## [0.2.0] - 2026-11-29
+
+### Added — 2026-11-29 (install + visual system round)
+
+- **`go install` works**: the Go module path is now the real repository
+  path (`github.com/namandhakad712/Mirage`), so
+  `go install github.com/namandhakad712/Mirage/cmd/mirage@latest`
+  installs the CLI from the public tag. Verified against the proxy.
+- **npm package** `@mirage-shield/engine` — the SIGNALS v1.1.0 decision
+  engine as a library, installable straight from the repository:
+  `npm install github:namandhakad712/Mirage`. The built `dist/` ships in
+  the tree so the package works with install scripts blocked (npm 11
+  default), and emits `.d.ts` declarations. Verified end-to-end:
+  fresh project, scripts-blocked tarball install, engine imported in
+  Node ESM, hand-computed vector expectations reproduced exactly
+  (decoy_route 25 on `/.env`; ban 65 on the lead follow-up).
+- **Install page** (deploy section): one-liners for Go, npm and the
+  Cloudflare Worker, the from-source path, and what is deliberately
+  not shipped (no Docker image — never built unverified).
+- **README visual system**: badges, a decision-path diagram, the signal
+  table, the demo GIF of the playground and a real console screenshot,
+  install one-liners and the citation section.
+- **Playground score meter**: the ladder panel now draws a threshold
+  strip (15/25/40/60 on a 0-90+ scale) with the request score filled
+  and the session cumulative marked — parity unchanged (20/20 cases,
+  68/68 requests exact).
+
+### Changed — 2026-11-29 (breaking)
+
+- **Go module path renamed** `github.com/mirage-shield/mirage` →
+  `github.com/namandhakad712/Mirage` so the module resolves from the
+  repository that actually serves it. Breaking for anyone importing
+  the old vanity path (which the public proxy could never serve).
+- Worker `dist/` is committed (was gitignored) and the build emits
+  declarations; relative imports carry `.js` specifiers so the emitted
+  ES modules load in plain Node, not only under bundlers.
 
 ### Added — 2026-11-29 (critics review + paper + design system round)
 
@@ -275,7 +310,7 @@ publish unless the full `make check` gate is green.
 
 ### Added — 2026-11-26 (core round)
 
-- Go module `github.com/mirage-shield/mirage` and `internal/model`: the
+- Go module `github.com/namandhakad712/Mirage` and `internal/model`: the
   shared decision types, fail-open semantics, session key
   `sha256(ip)[:32]`, the right-to-left trusted-proxy client-IP walk with
   malformed-hop skipping and peer fallback, never-scored / never-banned

@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mirage-shield/mirage/internal/model"
-	"github.com/mirage-shield/mirage/internal/store"
+	"github.com/namandhakad712/Mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/store"
 )
 
 // Dashboard constants. Auth lives in this layer by design — config carries

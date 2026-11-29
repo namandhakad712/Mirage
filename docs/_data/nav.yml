@@ -81,6 +81,9 @@ sections:
   - id: deploy
     title: Deployment
     items:
+      - title: Install
+        url: /deploy/install.html
+        description: "go install, the npm engine package, the Worker, from source."
       - title: Quickstart
         url: /deploy/quickstart.html
         description: "The shortest honest path to a running Mirage."

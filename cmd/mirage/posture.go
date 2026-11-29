@@ -8,9 +8,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/mirage-shield/mirage/internal/config"
-	"github.com/mirage-shield/mirage/internal/events"
-	"github.com/mirage-shield/mirage/internal/service"
+	"github.com/namandhakad712/Mirage/internal/config"
+	"github.com/namandhakad712/Mirage/internal/events"
+	"github.com/namandhakad712/Mirage/internal/service"
 )
 
 // postureCheck is one line of the posture report: a named aspect of the

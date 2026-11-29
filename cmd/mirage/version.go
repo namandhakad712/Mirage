@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // version and commit are stamped at build time by the Makefile's build

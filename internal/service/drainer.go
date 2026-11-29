@@ -7,9 +7,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/mirage-shield/mirage/internal/connectors"
-	"github.com/mirage-shield/mirage/internal/model"
-	"github.com/mirage-shield/mirage/internal/store"
+	"github.com/namandhakad712/Mirage/internal/connectors"
+	"github.com/namandhakad712/Mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/store"
 )
 
 // Background loop periods and bounds. The drainer owns everything between

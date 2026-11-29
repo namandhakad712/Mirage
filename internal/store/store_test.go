@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // newStores returns every Store implementation so the whole suite runs

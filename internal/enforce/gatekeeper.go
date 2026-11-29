@@ -13,7 +13,7 @@ import (
 	"net/netip"
 	"sync"
 
-	"github.com/mirage-shield/mirage/internal/model"
+	"github.com/namandhakad712/Mirage/internal/model"
 )
 
 // windowMs is the trailing window for the per-minute ban budget.

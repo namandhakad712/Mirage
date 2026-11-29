@@ -157,6 +157,12 @@
       "title": "Deployment",
       "pages": [
         {
+          "title": "Install",
+          "description": "Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source.",
+          "path": "deploy/install.md",
+          "url": "/Mirage/deploy/install.html"
+        },
+        {
           "title": "Quickstart",
           "description": "The shortest honest path to a running Mirage: build, check, configure, watch the first decisions.",
           "path": "deploy/quickstart.md",
