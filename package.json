@@ -3,7 +3,7 @@
   "version": "0.3.1",
   "type": "module",
   "license": "Apache-2.0",
-  "description": "The Mirage SIGNALS v1.1.0 decision engine as a library: eleven deterministic signals, the verdict ladder, decoy routing \u2014 zero runtime dependencies, identical to the Go core on all 27 golden vectors.",
+  "description": "The Mirage SIGNALS v1.1.1 decision engine as a library: eleven deterministic signals, the verdict ladder, decoy routing \u2014 zero runtime dependencies, identical to the Go core on all 27 golden vectors.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/namandhakad712/Mirage.git"
