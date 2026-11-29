@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  @page { size: 794px 1123px; margin: 0; }
+  :root {
+    /* cascade palette (minimal, seed 11) — cover aliases */
+    --c-bg: #ffffff;
+    --c-accent: #227fad;
+    --c-mid: #405f6f;
+    --c-text: #1b1c1d;
+    --c-muted: #838a8d;
+  }
+  html, body {
+    margin: 0; padding: 0;
+    width: 794px; height: 1123px;
+    background: var(--c-bg);
+    font-family: 'Inter', sans-serif;
+    color: var(--c-text);
+  }
+  @media screen {
+    html { height: auto; display: flex; justify-content: center; min-height: 100vh; background: #e8e8e8; }
+    body { transform-origin: top center; scale: min(1, calc(100vw / 794), calc(100vh / 1123)); margin: 0 auto; box-shadow: 0 0 60px rgba(0,0,0,0.15); }
+  }
+  .cover { width: 794px; height: 1123px; position: relative; }
+
+  /* Layer 1 — background grid, clipped */
+  .layer1 { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(64, 95, 111, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(to bottom, rgba(64, 95, 111, 0.05) 0.5px, transparent 0.5px);
+    background-size: 66px 66px;
+  }
+
+  /* Layer 2 — the ultra-thick left anchor line */
+  .layer2 { position: absolute; inset: 0; z-index: 2; }
+  .anchor {
+    position: absolute;
+    left: 95px; top: 112px; bottom: 112px;
+    width: 8px;
+    background: var(--c-accent);
+  }
+
+  /* Layer 3 — content */
+  .layer3 { position: absolute; inset: 0; z-index: 3; }
+  .kicker {
+    position: absolute; left: 145px; top: 168px;
+    font-size: 15px; font-weight: 400;
+    letter-spacing: 4px; text-transform: uppercase;
+    color: var(--c-mid); opacity: 0.62;
+  }
+  .hero {
+    position: absolute; left: 145px; top: 285px;
+    font-size: 96px; font-weight: 900; line-height: 1.05;
+    letter-spacing: 2px; color: var(--c-text);
+    max-width: 560px;
+  }
+  .subtitle {
+    position: absolute; left: 145px; top: 425px;
+    font-size: 24px; font-weight: 300; line-height: 1.4;
+    color: var(--c-mid); max-width: 540px;
+  }
+  .summary {
+    position: absolute; left: 145px; top: 562px;
+    font-size: 16.5px; font-weight: 400; line-height: 1.62;
+    color: var(--c-text); opacity: 0.85;
+    max-width: 476px;
+  }
+  .meta {
+    position: absolute; left: 145px; top: 842px;
+    font-size: 17px; font-weight: 500; line-height: 1.7;
+    color: var(--c-text);
+  }
+  .meta .sub { font-weight: 300; color: var(--c-muted); font-size: 15px; }
+  .footer {
+    position: absolute; left: 145px; top: 1010px;
+    font-size: 14px; font-weight: 400;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: var(--c-muted); opacity: 0.72;
+  }
+  .cover, .cover * { border: none; outline: none; box-shadow: none; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="layer1"><div class="grid"></div></div>
+  <div class="layer2"><div class="anchor"></div></div>
+  <div class="layer3">
+    <div class="kicker">Technical Whitepaper &middot; Signals Spec v1.1.0</div>
+    <div class="hero">MIRAGE</div>
+    <div class="subtitle">An Honest Deception Layer for Website Reconnaissance Defense</div>
+    <div class="summary">
+      Eleven deterministic signals, inert decoy personas, and fail-open
+      enforcement: a self-hosted layer that detects automated scouts and
+      wastes their effort on fiction &mdash; while the origin it protects
+      never depends on it to load.
+    </div>
+    <div class="meta">
+      Mirage Shield Project<br>
+      <span class="sub">github.com/namandhakad712/Mirage &middot; AGPL-3.0 core &middot; Apache-2.0 worker</span>
+    </div>
+    <div class="footer">20 golden vectors &middot; 68 requests &middot; fail-open by design</div>
+  </div>
+</div>
+</body>
+</html>

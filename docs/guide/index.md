@@ -1,7 +1,7 @@
 ---
 layout: doc
 title: "Guide"
-description: "The Mirage guide: what it is, how to run it, and the order to read the ten pages that cover detection, decoys, modes and operations."
+description: "The Mirage guide: what it is, how to run it, and the order to read the eleven pages that cover detection, decoys, modes, operations and the console."
 category: guide
 order: 1
 ---
@@ -22,7 +22,7 @@ that every implementation must reproduce exactly.
 
 ## What the guide covers
 
-Ten pages, written for an operator who has never run a honeypot and for an
+Eleven pages, written for an operator who has never run a honeypot and for an
 engineer who wants to audit one. Each page is self-contained; together they
 cover the whole system from first request to production runbook.
 
@@ -36,8 +36,9 @@ cover the whole system from first request to production runbook.
 | 7 | [Modes]({{ site.baseurl }}/guide/modes.html) | look, tripwires, protect — the operational ladder. |
 | 8 | [Tooling]({{ site.baseurl }}/guide/tooling.html) | Every quality gate, lab and generator in the repo. |
 | 9 | [Operations]({{ site.baseurl }}/guide/operations.html) | The production runbook: stores, budgets, connectors. |
-| 10 | [Testing]({{ site.baseurl }}/guide/testing.html) | The test architecture and how to add a golden vector. |
-| 11 | [FAQ]({{ site.baseurl }}/guide/faq.html) | Twelve honest answers, including what Mirage cannot do. |
+| 10 | [Console]({{ site.baseurl }}/guide/console.html) | The token-guarded operator console: live feed, ladder, one-click ban reversal. |
+| 11 | [Testing]({{ site.baseurl }}/guide/testing.html) | The test architecture and how to add a golden vector. |
+| 12 | [FAQ]({{ site.baseurl }}/guide/faq.html) | Twelve honest answers, including what Mirage cannot do. |
 
 ## Recommended reading order
 

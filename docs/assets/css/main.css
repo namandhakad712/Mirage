@@ -27,7 +27,7 @@
   --text: #dce5f2;
   --text-strong: #f2f6fc;
   --muted: #8fa0b8;
-  --faint: #5f7089;
+  --faint: #74889f; /* was #5f7089: small-type roles need AA (>=4.5:1) on --bg */
 
   /* Brand */
   --accent: #45d6c4;
@@ -110,10 +110,13 @@
   --text: #253248;
   --text-strong: #131c2e;
   --muted: #5a6b85;
-  --faint: #8494ab;
+  --faint: #5f7089; /* was #8494ab: 2.9:1 on --bg failed AA; now 4.74:1 */
 
-  --accent: #0d9488;
-  --accent-strong: #0a7a70;
+  /* Light accent doubles as the prose link color and must pass AA on
+     --bg: #0d9488 was 3.52:1; #0a7a70 is 4.9:1. Strong steps one shade
+     darker so link hovers deepen instead of lighten. */
+  --accent: #0a7a70;
+  --accent-strong: #086862;
   --accent-soft: rgba(13, 148, 136, 0.09);
   --accent-line: rgba(13, 148, 136, 0.4);
   --amber: #b0731d;
@@ -1097,7 +1100,8 @@ code, pre, kbd { font-family: var(--font-mono); }
   .doc-pager { grid-template-columns: 1fr; }
   .pager-spacer { display: none; }
 
-  .steps, .feature-grid, .stats, .deploy-grid { grid-template-columns: 1fr; }  .rung { grid-template-columns: 1fr; gap: 6px; }
+  .steps, .feature-grid, .stats, .deploy-grid { grid-template-columns: 1fr; }
+  .rung { grid-template-columns: 1fr; gap: 6px; }
   .rung-rule { white-space: normal; }
   .section-inner { padding: 48px 20px; }
 }

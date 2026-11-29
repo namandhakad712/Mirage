@@ -9,3 +9,9 @@ layout: default
 </div>
 <!-- Landing hero scene. No-ops without a .hero element (the 404 page). -->
 <script src="{{ site.baseurl }}/assets/js/hero.js" defer></script>
+<!-- Landing entrance + scroll reveals. GSAP is vendored (npm gsap@3.13.0
+     dist, unmodified, under assets/js/vendor/ with its license banner
+     intact) — the site never loads from a CDN. No-ops without GSAP or
+     under reduced motion. -->
+<script src="{{ site.baseurl }}/assets/js/vendor/gsap.min.js" defer></script>
+<script src="{{ site.baseurl }}/assets/js/motion.js" defer></script>

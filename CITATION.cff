@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Mirage, please cite it as below."
+title: "Mirage: An Honest Deception Layer for Website Reconnaissance Defense"
+type: software
+authors:
+  - name: namandhakad712
+    website: "https://github.com/namandhakad712"
+repository-code: "https://github.com/namandhakad712/Mirage"
+url: "https://namandhakad712.github.io/Mirage/"
+abstract: "An open-source deception layer for public HTTP services: eleven deterministic signals score every request, suspicious sessions are routed into inert decoy personas, and the whole system fails open by design — it detects scouting and wastes attacker effort without ever breaking the site it protects."
+keywords:
+  - deception
+  - honeypot
+  - tarpit
+  - reconnaissance
+  - web-security
+license: AGPL-3.0
+version: 0.1.0
+date-released: "2026-11-28"

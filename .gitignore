@@ -23,3 +23,4 @@ dist/
 *.db-shm
 *.db-wal
 /mirage.yaml
+paper/*.pdf

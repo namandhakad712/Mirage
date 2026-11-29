@@ -6,7 +6,7 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 
 ## Guide
 
-- [Guide](https://namandhakad712.github.io/Mirage/guide/): The Mirage guide: what it is, how to run it, and the order to read the ten pages that cover detection, decoys, modes and operations.
+- [Guide](https://namandhakad712.github.io/Mirage/guide/): The Mirage guide: what it is, how to run it, and the order to read the eleven pages that cover detection, decoys, modes, operations and the console.
 - [Getting Started](https://namandhakad712.github.io/Mirage/guide/getting-started.html): From a fresh clone to a running look-mode Mirage instance: build, gates, minimal config, serve, and reading your first events.
 - [Architecture](https://namandhakad712.github.io/Mirage/guide/architecture.html): The Mirage decision path end-to-end: adapter request to engine scoring, verdict ladder, actions, events, store and connectors.
 - [Signals](https://namandhakad712.github.io/Mirage/guide/signals.html): The 11 detection signals of SIGNALS v1.1.0: what each one sees, its fixed weight and class, a concrete example, and its gating rules.
@@ -27,7 +27,7 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 
 ## Specifications
 
-- [Signal Specification](https://namandhakad712.github.io/Mirage/spec/SIGNALS.html): SIGNALS v1.1.0 — the eleven signals, fixed weights and classes, gating rules, evaluation order and the verdict ladder.
+- [Signal Specification](https://namandhakad712.github.io/Mirage/spec/SIGNALS.html): SIGNALS v1.1.0 — the 11 signals, fixed weights and classes, gating rules, evaluation order and the verdict ladder.
 - [Adapter Protocol](https://namandhakad712.github.io/Mirage/spec/ADAPTER-PROTOCOL.html): The v1 contract between an edge adapter and Mirage Core: the request, the decision, the action set and the event.
 - [Decoy Catalog](https://namandhakad712.github.io/Mirage/spec/DECOY-CATALOG.html): The v1 decoy catalog format: personas, entries, leads, tokens, reserved values and validation rules.
 - [Golden Vectors — Hand Computed](https://namandhakad712.github.io/Mirage/spec/golden-vectors/HAND-COMPUTED.html): The arithmetic behind all 20 golden vector cases, computed by hand and cross-checked by tools/gen_vectors.py.
@@ -45,11 +45,13 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 ## Project
 
 - [About](https://namandhakad712.github.io/Mirage/about.html): What Mirage is, what runs today, and where the repository's honest status line stands — the README, unedited.
+- [Whitepaper](https://namandhakad712.github.io/Mirage/paper.html): The Mirage technical whitepaper: threat model, decision path, invariants, implementation, evaluation and related work — with the citation record.
 - [Changelog](https://namandhakad712.github.io/Mirage/changelog.html): Every notable change to Mirage, round by round, following Keep a Changelog.
 - [Charter](https://namandhakad712.github.io/Mirage/charter.html): The mission, the non-goals, and the line Mirage refuses to cross.
 - [Invariants](https://namandhakad712.github.io/Mirage/invariants.html): I1-I15: the properties every line of Mirage must preserve, and the tests that hold them.
 - [Claims Policy](https://namandhakad712.github.io/Mirage/claims-policy.html): What we claim about Mirage, what we refuse to claim, and the evidence required before either.
 - [Known Limits](https://namandhakad712.github.io/Mirage/known-limits.html): Where Mirage does not help — the honest boundary list.
+- [Design System](https://namandhakad712.github.io/Mirage/design-system.html): The docs site's own design language: tokens, themes, type scale, components, motion and the accessibility guarantees every page inherits.
 - [Vendor Notes](https://namandhakad712.github.io/Mirage/vendor-notes.html): The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract and the shared retry envelope.
 - [Production Design](https://namandhakad712.github.io/Mirage/design/MIRAGE-DESIGN.html): The full design document Mirage is built from: architecture, modes, data flow, failure philosophy.
 - [ADR-0001: No Public Decoy Marker](https://namandhakad712.github.io/Mirage/adr/0001-no-public-decoy-marker.html): Decoys and denials must not fingerprint Mirage — the reasoning and the consequences.

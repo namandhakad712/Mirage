@@ -1,7 +1,7 @@
 ---
 layout: doc
 title: "Signal Specification"
-description: "SIGNALS v1.1.0 — the eleven signals, fixed weights and classes, gating rules, evaluation order and the verdict ladder."
+description: "SIGNALS v1.1.0 — the 11 signals, fixed weights and classes, gating rules, evaluation order and the verdict ladder."
 category: spec
 order: 1
 source: spec/SIGNALS.md

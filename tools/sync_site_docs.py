@@ -70,7 +70,7 @@ MD_MIRRORS = [
         "spec/SIGNALS.md",
         "spec/SIGNALS.md",
         "Signal Specification",
-        "SIGNALS v1.1.0 — the eleven signals, fixed weights and classes, "
+        "SIGNALS v1.1.0 — the 11 signals, fixed weights and classes, "
         "gating rules, evaluation order and the verdict ladder.",
         "spec",
         1,
@@ -451,9 +451,11 @@ def build_all() -> dict[str, str]:
 
 def render_feed() -> str:
     """Atom feed for the changelog, generated from the canon. Released
-    versions only: [Unreleased] has no date and no feed entry. The
-    <updated> stamp is the newest version date — never the wall clock —
-    so sync --check compares byte-for-byte."""
+    versions feed as themselves; [Unreleased] feeds too, dated by its
+    own "### Added — <date>" heading, so subscribers see new work
+    without waiting for a release. The <updated> stamp is the newest
+    entry date — never the wall clock — so sync --check compares
+    byte-for-byte."""
     src = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
     base = "https://namandhakad712.github.io/Mirage"
     entries = []
@@ -462,14 +464,26 @@ def render_feed() -> str:
         header, _, body = chunk.partition("\n")
         version = header.split("]", 1)[0]
         parts = header.split(" - ", 1)
-        if len(parts) != 2 or not parts[1].strip():
+        if len(parts) == 2 and parts[1].strip():
+            date = parts[1].strip()[:10]
+        elif version == "Unreleased":
+            date = ""
+            for line in body.splitlines():
+                if line.startswith("### ") and " — " in line:
+                    tail = line.split(" — ", 1)[1].strip()[:10]
+                    if tail[:4].isdigit():
+                        date = tail
+                    break
+            if not date:
+                continue
+        else:
             continue
-        date = parts[1].strip()[:10]
         if not updated:
             updated = date
         heads = [line.split("**", 2)[1].strip()
                  for line in body.splitlines() if line.startswith("- **")]
         summary = " · ".join(heads)[:400] or "See the changelog."
+        summary = summary.replace("`", "")  # code markup never feeds
         summary = summary.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         entries.append(
             "  <entry>\n"

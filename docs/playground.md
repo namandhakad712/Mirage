@@ -3,7 +3,8 @@ layout: doc
 title: "Verdict Playground"
 description: "Score a request against the real decision engine, live in the browser: 11 signals, verdict ladder, mode actions and the 20 golden vector cases — zero network."
 category: guide
-order: 12
+order: 13
+simulator: true
 ---
 
 The playground is the decision engine itself, ported line for line to
@@ -23,7 +24,6 @@ divergence from the hand-computed expectations in
 
 ## The simulator
 
-<link rel="stylesheet" href="{{ site.baseurl }}/assets/css/simulator.css">
 <div class="sim-root" id="sim-root">
 <div class="sim-grid">
 <form class="sim-panel" id="sim-composer" novalidate>

@@ -150,7 +150,7 @@ order: 0
         <p>Store dead, connector wedged, budget overrun — every internal failure passes the request. Mirage cannot take your site down.</p>
       </div>
       <div class="feature">
-        <h3>Deterministic scoring <span class="inv">I2</span></h3>
+        <h3>Deterministic scoring</h3>
         <p>Fixed weights, fixed order, no ML. Every decision is reproducible and auditable, and the golden vectors prove it.</p>
       </div>
       <div class="feature">
@@ -193,7 +193,7 @@ order: 0
     <div class="section-head">
       <p class="section-kicker">Deployment</p>
       <h2 class="section-title">Two supported shapes</h2>
-      <p class="section-lede">The Go core runs anywhere you can run a binary; the worker port runs at Cloudflare's edge with zero runtime dependencies. Same signals, same vectors, same verdicts.</p>
+      <p class="section-lede">The Go core runs anywhere you can run a binary; the worker port runs at Cloudflare's edge with zero runtime dependencies. Identical on all 20 golden vector cases (68 requests) — parity enforced in CI on every push; the ports differ only on edges no vector covers, stated openly in the playground's own notes.</p>
     </div>
     <div class="deploy-grid">
       <div class="deploy-card">
@@ -225,6 +225,7 @@ order: 0
     </div>
     <div class="hero-actions">
       <a class="btn btn-primary" href="{{ site.baseurl }}/guide/">Read the guide</a>
+      <a class="btn btn-ghost" href="{{ site.baseurl }}/playground.html">Try the playground</a>
       <a class="btn btn-ghost" href="{{ site.baseurl }}/agent/">For AI agents</a>
       <a class="btn btn-ghost" href="{{ site.baseurl }}/llms.txt">llms.txt</a>
       <a class="btn btn-ghost" href="{{ site.baseurl }}/changelog.html">Changelog</a>

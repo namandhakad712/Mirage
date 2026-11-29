@@ -14,7 +14,7 @@
       "pages": [
         {
           "title": "Guide",
-          "description": "The Mirage guide: what it is, how to run it, and the order to read the ten pages that cover detection, decoys, modes and operations.",
+          "description": "The Mirage guide: what it is, how to run it, and the order to read the eleven pages that cover detection, decoys, modes, operations and the console.",
           "path": "guide/index.md",
           "url": "/Mirage/guide/"
         },
@@ -116,7 +116,7 @@
       "pages": [
         {
           "title": "Signal Specification",
-          "description": "SIGNALS v1.1.0 — the eleven signals, fixed weights and classes, gating rules, evaluation order and the verdict ladder.",
+          "description": "SIGNALS v1.1.0 — the 11 signals, fixed weights and classes, gating rules, evaluation order and the verdict ladder.",
           "path": "spec/SIGNALS.md",
           "url": "/Mirage/spec/SIGNALS.html"
         },
@@ -187,6 +187,12 @@
           "url": "/Mirage/about.html"
         },
         {
+          "title": "Whitepaper",
+          "description": "The Mirage technical whitepaper: threat model, decision path, invariants, implementation, evaluation and related work — with the citation record.",
+          "path": "paper.md",
+          "url": "/Mirage/paper.html"
+        },
+        {
           "title": "Changelog",
           "description": "Every notable change to Mirage, round by round, following Keep a Changelog.",
           "path": "changelog.md",
@@ -215,6 +221,12 @@
           "description": "Where Mirage does not help — the honest boundary list.",
           "path": "known-limits.md",
           "url": "/Mirage/known-limits.html"
+        },
+        {
+          "title": "Design System",
+          "description": "The docs site's own design language: tokens, themes, type scale, components, motion and the accessibility guarantees every page inherits.",
+          "path": "design-system.md",
+          "url": "/Mirage/design-system.html"
         },
         {
           "title": "Vendor Notes",

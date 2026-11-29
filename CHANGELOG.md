@@ -6,6 +6,54 @@ All notable changes to Mirage are documented here. Format follows
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (critics review + paper + design system round)
+
+- **Technical whitepaper** (9 pages, PDF): threat model, the decision
+  path with all eleven signals and the verdict ladder, the fifteen
+  invariants, the two-port implementation, an honest evaluation
+  (including what it does not show), related work from Berferd to
+  Cloudflare's AI Labyrinth, and plain limitations. Verified by the
+  pdf-skill QA chain (fonts, TOC links, page sizes, punctuation) and
+  page-by-page visual review. Served at
+  `/assets/paper/mirage-whitepaper.pdf`; the [Paper page](docs/paper.md)
+  carries the abstract, the section map and the BibTeX record.
+- **`CITATION.cff`** at the repository root: GitHub's "Cite this
+  repository" surface, pointing at the whitepaper.
+- **Design System page** (docs/design-system.md): the site's own tokens
+  with real values (both themes), the checked WCAG AA guarantees, type
+  scale, components, motion rules (WebGL hero, GSAP entrance, reduced
+  motion, no-JS completeness) and the dependency policy.
+- **Landing motion**: entrance and scroll reveals driven by
+  **vendored GSAP** (unmodified `gsap@3.13.0` dist under
+  `assets/js/vendor/`, license banner intact — the site loads nothing
+  from third parties). Content stays fully visible without JS or under
+  reduced motion; the raw-WebGL hero (R7) is unchanged.
+
+### Fixed — 2026-11-29 (from the critics review: 0 P0, 8 P1, 4 P2)
+
+- Mobile hamburger opened two overlapping menus on doc pages and the
+  state desynced; now one menu (drawer on doc pages, dropdown
+  elsewhere), Escape closes whichever is open, `aria-expanded` tracks
+  the real one.
+- Quickstart claimed "nothing has been released yet" while v0.1.0 was
+  tagged; the paragraph now names the release and scopes only the
+  console round as unreleased.
+- Landing "Deterministic scoring" chip was mislabeled I2 (I2 is "never
+  in the asset path"); chip removed. "Same signals, same vectors, same
+  verdicts" overclaimed beyond vector coverage; scoped to the exact
+  parity statement the playground already makes.
+- Guide index said "ten pages" and its table omitted the Console page;
+  now eleven, with the row. Playground unreachable from the front
+  door; now in the header nav and the landing's start-reading actions.
+- Light-theme accent failed WCAG AA on prose links (3.52:1) — now
+  #0a7a70 (4.9:1); `--faint` small-type roles failed in both themes —
+  now #74889f dark / #5f7089 light.
+- `<title>` rendered "Mirage · Mirage" on the landing; hero.css now
+  loads only on full-page layouts; simulator.css loads from the head
+  via a front-matter flag instead of mid-body; two jammed CSS rules
+  split; the Atom feed now includes the unreleased round (dated by
+  its own Added heading) and strips code markup from summaries.
+
 ### Added — 2026-11-28 (operator console round)
 
 - **The operator console** (`/console` on the dashboard listener): a

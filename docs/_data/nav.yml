@@ -97,6 +97,9 @@ sections:
       - title: About
         url: /about.html
         description: "What Mirage is, from the README."
+      - title: Paper
+        url: /paper.html
+        description: "The citable technical whitepaper: design, invariants, evaluation."
       - title: Changelog
         url: /changelog.html
         description: "Every notable change, per round."
@@ -112,6 +115,9 @@ sections:
       - title: Known Limits
         url: /known-limits.html
         description: "Where Mirage does not help."
+      - title: Design System
+        url: /design-system.html
+        description: "The docs site's design language: tokens, themes, motion, accessibility."
       - title: Vendor Notes
         url: /vendor-notes.html
         description: "CrowdSec, Cloudflare and webhook receiver surfaces."

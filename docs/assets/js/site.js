@@ -33,38 +33,46 @@
     } catch (e) { /* no theme toggle: fine */ }
 
     /* ---------- 2. Mobile nav + sidebar drawer ---------- */
-
+    // One button, one menu: doc pages have a sidebar drawer and the
+    // hamburger opens exactly that; everywhere else it opens the header
+    // dropdown. Two overlapping menus was a defect, not a tradeoff.
+    // Escape closes whichever is open; the backdrop closes the drawer.
     try {
       var navToggle = document.getElementById("nav-toggle");
       var siteNav = document.getElementById("site-nav");
-      if (navToggle && siteNav) {
-        navToggle.addEventListener("click", function () {
-          var open = siteNav.classList.toggle("open");
-          navToggle.setAttribute("aria-expanded", open ? "true" : "false");
-        });
-      }
-
       var sidebar = document.getElementById("sidebar");
       var backdrop = document.getElementById("sidebar-backdrop");
-      // On narrow screens the sidebar becomes a drawer opened from the
-      // header menu button; the same button opens both.
-      if (navToggle && sidebar && backdrop) {
-        navToggle.addEventListener("click", function () {
-          var open = sidebar.classList.toggle("open");
+      var drawer = !!(sidebar && backdrop); // doc pages carry the drawer
+
+      var setOpen = function (open) {
+        if (drawer) {
+          sidebar.classList.toggle("open", open);
           backdrop.hidden = !open;
-        });
-        backdrop.addEventListener("click", function () {
-          sidebar.classList.remove("open");
-          backdrop.hidden = true;
-        });
+        } else if (siteNav) {
+          siteNav.classList.toggle("open", open);
+        }
+        if (navToggle) {
+          navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+        }
+      };
+      var isOpen = function () {
+        return drawer ? sidebar.classList.contains("open")
+          : !!(siteNav && siteNav.classList.contains("open"));
+      };
+      if (navToggle) {
+        navToggle.addEventListener("click", function () { setOpen(!isOpen()); });
       }
-      // Close drawer after following a link.
+      if (backdrop) {
+        backdrop.addEventListener("click", function () { setOpen(false); });
+      }
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && isOpen()) setOpen(false);
+      });
+      // Close the drawer after following a link.
       if (sidebar) {
         sidebar.addEventListener("click", function (ev) {
-          if (ev.target && ev.target.tagName === "A") {
-            sidebar.classList.remove("open");
-            if (backdrop) backdrop.hidden = true;
-          }
+          if (ev.target && ev.target.tagName === "A") setOpen(false);
         });
       }
     } catch (e) { /* navigation stays simple */ }

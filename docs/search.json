@@ -4,7 +4,7 @@
     {
       "url": "/guide/",
       "title": "Guide",
-      "description": "The Mirage guide: what it is, how to run it, and the order to read the ten pages that cover detection, decoys, modes and operations.",
+      "description": "The Mirage guide: what it is, how to run it, and the order to read the eleven pages that cover detection, decoys, modes, operations and the console.",
       "category": "guide",
       "order": 1,
       "section": "Guide",
@@ -17,7 +17,7 @@
         {
           "id": "what-the-guide-covers",
           "heading": "What the guide covers",
-          "text": "Ten pages, written for an operator who has never run a honeypot and for an engineer who wants to audit one. Each page is self-contained; together they cover the whole system from first request to production runbook. Order Page What it answers 2 Getting started From a fresh clone to a running look-mode instance. 3 Architecture The decision path end-to-end, package by package. 4 Signals The 11 signals, their weights, and the gating rules. 5 Verdicts The verdict ladder with worked score arithmetic. 6 Decoys The catalog: personas, entries, leads, honeytokens. 7 Modes look, tripwires, protect — the operational ladder. 8 Tooling Every quality gate, lab and generator in the repo. 9 Operations The production runbook: stores, budgets, connectors. 10 Testing The test architecture and how to add a golden vector. 11 FAQ Twelve honest answers, including what Mirage cannot do."
+          "text": "Eleven pages, written for an operator who has never run a honeypot and for an engineer who wants to audit one. Each page is self-contained; together they cover the whole system from first request to production runbook. Order Page What it answers 2 Getting started From a fresh clone to a running look-mode instance. 3 Architecture The decision path end-to-end, package by package. 4 Signals The 11 signals, their weights, and the gating rules. 5 Verdicts The verdict ladder with worked score arithmetic. 6 Decoys The catalog: personas, entries, leads, honeytokens. 7 Modes look, tripwires, protect — the operational ladder. 8 Tooling Every quality gate, lab and generator in the repo. 9 Operations The production runbook: stores, budgets, connectors. 10 Console The token-guarded operator console: live feed, ladder, one-click ban reversal. 11 Testing The test architecture and how to add a golden vector. 12 FAQ Twelve honest answers, including what Mirage cannot do."
         },
         {
           "id": "recommended-reading-order",
@@ -639,7 +639,7 @@
     {
       "url": "/spec/SIGNALS.html",
       "title": "Signal Specification",
-      "description": "SIGNALS v1.1.0 — the eleven signals, fixed weights and classes, gating rules, evaluation order and the verdict ladder.",
+      "description": "SIGNALS v1.1.0 — the 11 signals, fixed weights and classes, gating rules, evaluation order and the verdict ladder.",
       "category": "spec",
       "order": 1,
       "section": "Specifications",
@@ -916,7 +916,7 @@
       "title": "Verdict Playground",
       "description": "Score a request against the real decision engine, live in the browser: 11 signals, verdict ladder, mode actions and the 20 golden vector cases — zero network.",
       "category": "guide",
-      "order": 12,
+      "order": 13,
       "section": "Playground",
       "sections": [
         {
@@ -962,7 +962,7 @@
         {
           "id": "status-what-runs-today",
           "heading": "Status: what runs today",
-          "text": "Shipped and tested: the components listed in this section, each behind the repo's gates — nothing has been released yet, and the changelog tracks the work under Unreleased. The normative specs and golden vectors; the Go core (config, model, store, events, enforce, connectors); the SIGNALS v1.1.0 detection engine; the decoy data layer; the in-process HTTP edge middleware (internal/edge); the mirage CLI — serve, doctor, init, posture, replay, version (cmd/mirage); the fault-injection lab; and the Cloudflare Worker port. Every gate runs in CI on every push: make check (fmt, vet, build, race tests, golden-vector cross-check, slop scan), the worker's npm build + test suite, and the docs-site gates. Run the Go core in front of an upstream with mirage serve --upstream …, or put the Cloudflare Worker at the edge — same signals, same vectors, same verdicts."
+          "text": "Shipped and tested: the components listed in this section, each behind the repo's gates — v0.1.0 is the first tagged release, and the changelog tracks everything after it under Unreleased. The normative specs and golden vectors; the Go core (config, model, store, events, enforce, connectors); the SIGNALS v1.1.0 detection engine; the decoy data layer; the in-process HTTP edge middleware (internal/edge); the mirage CLI — serve, doctor, init, posture, replay, version (cmd/mirage); the fault-injection lab; and the Cloudflare Worker port. Every gate runs in CI on every push: make check (fmt, vet, build, race tests, golden-vector cross-check, slop scan), the worker's npm build + test suite, and the docs-site gates. Run the Go core in front of an upstream with mirage serve --upstream …, or put the Cloudflare Worker at the edge — same signals, same vectors, same verdicts."
         },
         {
           "id": "what-you-need",
@@ -1177,6 +1177,31 @@
       ]
     },
     {
+      "url": "/paper.html",
+      "title": "Whitepaper",
+      "description": "The Mirage technical whitepaper: threat model, decision path, invariants, implementation, evaluation and related work — with the citation record.",
+      "category": "project",
+      "order": 2,
+      "section": "Project",
+      "sections": [
+        {
+          "id": "",
+          "heading": "",
+          "text": "The whitepaper is the citable form of Mirage: the threat model, the decision path (all eleven signals and the verdict ladder with their published thresholds), the fifteen invariants with their rationale, the two-port implementation and how golden vectors hold the ports to exact parity, an honest evaluation including what the evaluation does not show, related work from Berferd to the AI Labyrinth, and the limitations stated plainly. Read it: mirage-whitepaper.pdf (9 pages, 200 KB, vector text)"
+        },
+        {
+          "id": "whats-inside",
+          "heading": "What's inside",
+          "text": "§ Section What it covers 1 Introduction Why reconnaissance is an opportunity, not only a threat 2 Threat model Who is defended against — and the three populations explicitly out of scope 3 Design The decision path, the eleven signals, the ladder, the modes, the decoy catalog 4 Invariants I1–I15, one line each, and why I1 dominates the rest 5 Implementation The Go core and the Worker port, held together by generated canons 6 Evaluation Golden vectors, test architecture, live verification — and its honest limits 7 Related work Berferd, honeynets, Endlessh, the AI Labyrinth, and the WAF contrast 8 Limitations Single-address bans, targeted humans, catalog aging, determinism as a ceiling 9 Conclusion The narrow, honest claim"
+        },
+        {
+          "id": "citing-mirage",
+          "heading": "Citing Mirage",
+          "text": "The repository carries a CITATION.cff at its root — GitHub renders a \"Cite this repository\" button from it — and the whitepaper is the citation target. In BibTeX: Every claim in the paper is verifiable from the repository: the signal tables and thresholds are normative in the SIGNALS spec, the invariants in Invariants, and the arithmetic is locked by the golden vectors — which is precisely what the paper's evaluation section leans on."
+        }
+      ]
+    },
+    {
       "url": "/changelog.html",
       "title": "Changelog",
       "description": "Every notable change to Mirage, round by round, following Keep a Changelog.",
@@ -1193,6 +1218,16 @@
           "id": "unreleased",
           "heading": "Unreleased",
           "text": ""
+        },
+        {
+          "id": "added--2026-11-29-critics-review--paper--design-system-round",
+          "heading": "Added — 2026-11-29 (critics review + paper + design system round)",
+          "text": "Technical whitepaper (9 pages, PDF): threat model, the decision path with all eleven signals and the verdict ladder, the fifteen invariants, the two-port implementation, an honest evaluation (including what it does not show), related work from Berferd to Cloudflare's AI Labyrinth, and plain limitations. Verified by the pdf-skill QA chain (fonts, TOC links, page sizes, punctuation) and page-by-page visual review. Served at /assets/paper/mirage-whitepaper.pdf; the Paper page carries the abstract, the section map and the BibTeX record. CITATION.cff at the repository root: GitHub's \"Cite this repository\" surface, pointing at the whitepaper. Design System page (docs/design-system.md): the site's own tokens with real values (both themes), the checked WCAG AA guarantees, type scale, components, motion rules (WebGL hero, GSAP entrance, reduced motion, no-JS completeness) and the dependency policy. Landing motion: entrance and scroll reveals driven by vendored GSAP (unmodified gsap@3.13.0 dist under assets/js/vendor/, license banner intact — the site loads nothing from third parties). Content stays fully visible without JS or under reduced motion; the raw-WebGL hero (R7) is unchanged."
+        },
+        {
+          "id": "fixed--2026-11-29-from-the-critics-review-0-p0-8-p1-4-p2",
+          "heading": "Fixed — 2026-11-29 (from the critics review: 0 P0, 8 P1, 4 P2)",
+          "text": "Mobile hamburger opened two overlapping menus on doc pages and the state desynced; now one menu (drawer on doc pages, dropdown elsewhere), Escape closes whichever is open, aria-expanded tracks the real one. Quickstart claimed \"nothing has been released yet\" while v0.1.0 was tagged; the paragraph now names the release and scopes only the console round as unreleased. Landing \"Deterministic scoring\" chip was mislabeled I2 (I2 is \"never in the asset path\"); chip removed. \"Same signals, same vectors, same verdicts\" overclaimed beyond vector coverage; scoped to the exact parity statement the playground already makes. Guide index said \"ten pages\" and its table omitted the Console page; now eleven, with the row. Playground unreachable from the front door; now in the header nav and the landing's start-reading actions. Light-theme accent failed WCAG AA on prose links (3.52:1) — now #0a7a70 (4.9:1); --faint small-type roles failed in both themes — now #74889f dark / #5f7089 light. rendered \"Mirage · Mirage\" on the landing; hero.css now loads only on full-page layouts; simulator.css loads from the head via a front-matter flag instead of mid-body; two jammed CSS rules split; the Atom feed now includes the unreleased round (dated by its own Added heading) and strips code markup from summaries."
         },
         {
           "id": "added--2026-11-28-operator-console-round",
@@ -1793,6 +1828,66 @@
           "id": "consequences",
           "heading": "Consequences",
           "text": "A researcher who trips a decoy without reading security.txt may report the site as \"serving fake content\". The security.txt contact resolves this. The pollution suite must assert both directions: verified crawlers see zero decoys, and suspicious sessions see consistent, inert decoys. Rejected alternative: a X-Decoy: true header. It fails the cost analysis (one fingerprinting request and the whole catalog is skippable) and is inconsistent with the deception engine's purpose."
+        }
+      ]
+    },
+    {
+      "url": "/design-system.html",
+      "title": "Design System",
+      "description": "The docs site's own design language: tokens, themes, type scale, components, motion and the accessibility guarantees every page inherits.",
+      "category": "project",
+      "order": 10,
+      "section": "Project",
+      "sections": [
+        {
+          "id": "",
+          "heading": "",
+          "text": "This page documents the site's own design system — the one set of tokens every page, every component and both themes draw from. It exists for the same reason the engine's signal table does: when the values are published and singular, drift is visible."
+        },
+        {
+          "id": "color-tokens",
+          "heading": "Color tokens",
+          "text": "Two themes, one token set. Every value below is the real value in assets/css/main.css; the swatch is the token itself."
+        },
+        {
+          "id": "surfaces-and-structure",
+          "heading": "Surfaces and structure",
+          "text": "Token Dark Light Role --bg #0a0f1a #f6f8fb Page background --surface #111a2c #ffffff Cards, panels, tables --surface-2 #16213a #eef2f8 Raised fills --border #1e2a40 #dde4ee Hairlines --border-strong #2b3a57 #c3cee0 Emphasized edges"
+        },
+        {
+          "id": "text",
+          "heading": "Text",
+          "text": "Token Dark Light Role --text #dce5f2 #253248 Body --text-strong #f2f6fc #131c2e Headings --muted #8fa0b8 #5a6b85 Secondary --faint #74889f #5f7089 Fine print, labels"
+        },
+        {
+          "id": "brand-and-verdicts",
+          "heading": "Brand and verdicts",
+          "text": "Token Dark Light Role --accent #45d6c4 #0a7a70 Links, active marks --accent-strong #6ff0dd #086862 Hover, emphasis --amber #f0b45c #b0731d Cautions, tripwires --verdict-pass #55c98a #1e8e5a observe --verdict-tag #e3c95d #9a7d14 tag --verdict-decoy #45d6c4 #0d9488 decoy_route --verdict-throttle #ef9f5a #c06a1c throttle --verdict-ban #f07d7d #c93d3d ban"
+        },
+        {
+          "id": "accessibility-guarantees",
+          "heading": "Accessibility guarantees",
+          "text": "Contrast is a checked property, not a hope. Text-role tokens must clear WCAG AA (4.5:1 for body-size text) on their theme's --bg, and the two tokens that once failed were corrected rather than argued with: Light --accent is #0a7a70 — 4.9:1 on #f6f8fb. The previous #0d9488 measured 3.52:1 and failed every prose link in light mode. --faint is #74889f dark (5.26:1 on #0a0f1a) and #5f7089 light (4.74:1 on #f6f8fb); the previous light value measured 2.90:1. Beyond color: every interactive control is reachable by keyboard, the mobile menu opens exactly one menu (the drawer on doc pages, the dropdown elsewhere) with aria-expanded tracking it, Escape closes whichever is open, and focus is never trapped by the search overlay."
+        },
+        {
+          "id": "typography",
+          "heading": "Typography",
+          "text": "One sans stack (--font-sans: system UI stack) and one mono stack (--font-mono) — no webfont downloads, no layout shift. The scale: Token Size Use --text-xs 12px Eyebrows, kickers, fine print --text-sm 13.5px Dense UI: sidebar, TOC, tables, card body --text-base 15px Body --text-md 17px Subheads, emphasized body larger 22–34px Section titles, hero Labels and code use the mono stack at 11–12px with letterspacing; body never drops below 12px anywhere on the site."
+        },
+        {
+          "id": "components",
+          "heading": "Components",
+          "text": "The vocabulary is small on purpose: cards (.card, hairline border on --surface), tables (the site's own stripe + dark-header pattern), chips and badges (verdict colors, one per rung), buttons (.btn-primary on --accent, .btn-ghost on hairlines), and the doc shell (sidebar + content + right-hand TOC at desktop; single column with one drawer at ≤880px). Decorative elements never carry meaning alone — a verdict color always sits next to its word."
+        },
+        {
+          "id": "motion",
+          "heading": "Motion",
+          "text": "Motion follows three rules, and the WebGL hero is the reference implementation: It never gates content. The page is complete with JavaScript off; the entrance animation sets initial states only after GSAP is confirmed loaded, so a failed script renders a complete, still page. It respects prefers-reduced-motion. Reduced-motion users get one static frame of the hero — a composed frame, not a broken one — and no entrance or scroll animation at all. It stops when unwatched. The hero pauses when scrolled out of view or when the tab is hidden; a context loss degrades to the static mark and never recovers mid-session. The hero itself is raw WebGL (no library): a rotating octahedron wireframe with a flat-shaded core and drifting dust, drawn with design tokens re-read on theme change. The entrance and scroll reveals are GSAP — vendored, not CDN'd: the unmodified gsap@3.13.0 dist file ships in assets/js/vendor/ with its license banner intact, because the site loads nothing from third parties, ever."
+        },
+        {
+          "id": "dependency-policy",
+          "heading": "Dependency policy",
+          "text": "Zero runtime dependencies on third parties is a standing rule, and the one exception (GSAP) is a vendored copy inside the repository, served from the same origin as everything else, with its license file header preserved. The site makes no external font, script, analytics or image requests; every asset it uses is in the tree."
         }
       ]
     },
