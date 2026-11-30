@@ -1,7 +1,9 @@
 // Package connectors implements the enforcement connectors (design
 // section 5): the adapters that make a ban exist — and stop existing —
 // at a provider, whether that provider is a local deny map file,
-// CrowdSec, Cloudflare or an owner's webhook.
+// CrowdSec, Cloudflare or an owner's webhook. The LLM connector is the
+// observer in the set: it turns an enforcement event into an operator
+// summary and enforces nothing itself.
 //
 // Contract shared by every connector:
 //
@@ -75,6 +77,7 @@ var (
 	_ Connector = (*Webhook)(nil)
 	_ Connector = (*CrowdSec)(nil)
 	_ Connector = (*Cloudflare)(nil)
+	_ Connector = (*LLM)(nil)
 )
 
 // parseBanIP validates and normalizes a ban address, stripping any

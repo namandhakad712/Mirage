@@ -179,6 +179,121 @@ func TestDoctorConnectorEnvResolvesWhenSet(t *testing.T) {
 	}
 }
 
+func TestDoctorLLMCheck(t *testing.T) {
+	chdirRepoRoot(t)
+	runCmd := capture(t)
+
+	t.Run("missing api key is a warning, not a failure", func(t *testing.T) {
+		cfgPath := writeSiteConfig(t,
+			"connectors:",
+			"  llm:",
+			"    provider: \"openai\"",
+			"    api_key_env: \"MIRAGE_DOCTOR_TEST_LLM_UNSET_9F3B\"",
+			"    model: \"gpt-4o-mini\"",
+		)
+		code, out, _ := runCmd("doctor", "--config", cfgPath)
+		if code != exitOK {
+			t.Fatalf("exit code = %d, want %d (a missing analyst key is a warning, never a failure)", code, exitOK)
+		}
+		if !strings.Contains(out, "connector llm") {
+			t.Errorf("stdout %q, want the connector llm check named", out)
+		}
+		if !strings.Contains(out, "MISSING") {
+			t.Errorf("stdout %q, want the MISSING verdict", out)
+		}
+		if !strings.Contains(out, "provider openai, model gpt-4o-mini") {
+			t.Errorf("stdout %q, want provider and model named", out)
+		}
+		if strings.Contains(out, "FAIL") {
+			t.Errorf("stdout %q, want no failing checks", out)
+		}
+	})
+
+	t.Run("present api key resolves, value never reported", func(t *testing.T) {
+		t.Setenv("MIRAGE_DOCTOR_TEST_LLM_KEY", "an-llm-key-value")
+		cfgPath := writeSiteConfig(t,
+			"connectors:",
+			"  llm:",
+			"    provider: \"openai\"",
+			"    api_key_env: \"MIRAGE_DOCTOR_TEST_LLM_KEY\"",
+			"    model: \"gpt-4o-mini\"",
+		)
+		code, out, _ := runCmd("doctor", "--config", cfgPath, "--json")
+		if code != exitOK {
+			t.Fatalf("exit code = %d, want %d", code, exitOK)
+		}
+		if strings.Contains(out, "an-llm-key-value") {
+			t.Errorf("report leaks the key value: %s", out)
+		}
+		if !strings.Contains(out, "PRESENT") {
+			t.Errorf("report %q, want the PRESENT verdict", out)
+		}
+		var rep doctorJSON
+		if err := json.Unmarshal([]byte(out), &rep); err != nil {
+			t.Fatalf("parse JSON report: %v\nreport: %s", err, out)
+		}
+		if !rep.OK {
+			t.Errorf("ok = false, want true; checks: %+v", rep.Checks)
+		}
+		var found bool
+		for _, c := range rep.Checks {
+			if c.Name == "connector llm" {
+				found = true
+				if !c.OK {
+					t.Errorf("connector llm check failed: %s", c.Detail)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("checks = %+v, want a connector llm check", rep.Checks)
+		}
+	})
+
+	t.Run("ollama without a key env is valid and keyless", func(t *testing.T) {
+		cfgPath := writeSiteConfig(t,
+			"connectors:",
+			"  llm:",
+			"    provider: \"ollama\"",
+			"    model: \"llama3.2\"",
+		)
+		code, out, _ := runCmd("doctor", "--config", cfgPath)
+		if code != exitOK {
+			t.Fatalf("exit code = %d, want %d (ollama needs no key)", code, exitOK)
+		}
+		if !strings.Contains(out, "not configured (optional for provider ollama)") {
+			t.Errorf("stdout %q, want the keyless detail", out)
+		}
+	})
+
+	t.Run("invalid llm block fails at load", func(t *testing.T) {
+		// An llm block missing its required siblings never reaches the
+		// llm check line: Load rejects it, and doctor reports the config
+		// failure with the violation named.
+		cfgPath := writeSiteConfig(t,
+			"connectors:",
+			"  llm:",
+			"    provider: \"openai\"",
+		)
+		code, out, _ := runCmd("doctor", "--config", cfgPath, "--json")
+		if code != exitFail {
+			t.Fatalf("exit code = %d, want %d", code, exitFail)
+		}
+		var rep doctorJSON
+		if err := json.Unmarshal([]byte(out), &rep); err != nil {
+			t.Fatalf("parse JSON report: %v\nreport: %s", err, out)
+		}
+		if rep.OK {
+			t.Error("ok = true for an invalid llm block, want false")
+		}
+		if len(rep.Checks) != 1 || rep.Checks[0].Name != "config" {
+			t.Errorf("checks = %+v, want exactly the failing config check", rep.Checks)
+		}
+		if !strings.Contains(rep.Checks[0].Detail, "connectors.llm") {
+			t.Errorf("detail %q, want the llm violation named", rep.Checks[0].Detail)
+		}
+	})
+}
+
 func TestDoctorDoesNotTouchSqliteFile(t *testing.T) {
 	chdirRepoRoot(t)
 	runCmd := capture(t)

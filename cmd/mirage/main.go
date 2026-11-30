@@ -1,4 +1,4 @@
-// Command mirage is Mirage Core's operator surface: one binary, six
+// Command mirage is Mirage Core's operator surface: one binary, seven
 // subcommands covering the deployment lifecycle —
 //
 //	mirage init      write a minimal validated starter configuration
@@ -6,6 +6,7 @@
 //	mirage posture   configuration posture report (non-mutating)
 //	mirage replay    replay the golden vectors through the full decision path
 //	mirage serve     run the edge adapter: reverse proxy + dashboard
+//	mirage upgrade   self-update to the newest GitHub release (sha256-verified)
 //	mirage version   print build, spec and protocol versions
 //
 // The CLI is the operator's window onto the boot-time half of the
@@ -68,6 +69,8 @@ func run(args []string) int {
 		return cmdReplay(rest)
 	case "serve":
 		return cmdServe(rest)
+	case "upgrade":
+		return cmdUpgrade(rest)
 	case "help", "-h", "--help":
 		usage(stdout)
 		return exitOK
@@ -91,6 +94,7 @@ Subcommands:
   posture   configuration posture report (non-mutating)
   replay    replay golden vectors through the full decision path
   serve     run the edge adapter (reverse proxy + dashboard)
+  upgrade   self-update to the newest GitHub release (sha256-verified)
   version   print build, spec and protocol versions
 
 Run "mirage <subcommand> -h" for flags.

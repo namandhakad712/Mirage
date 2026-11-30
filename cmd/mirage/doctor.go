@@ -171,6 +171,9 @@ func connectorChecks(cfg *config.Config) []check {
 	if wh := c.Webhook; wh.URL != "" || wh.SecretEnv != "" {
 		checks = append(checks, envCheck("connector webhook", wh.SecretEnv))
 	}
+	if l := c.LLM; l.Provider != "" || l.BaseURL != "" || l.APIKeyEnv != "" || l.Model != "" || l.TimeoutMs != 0 {
+		checks = append(checks, llmCheck(l))
+	}
 	if c.Denyfile.Path != "" {
 		checks = append(checks, denyfileCheck(c.Denyfile.Path))
 	}
@@ -199,6 +202,29 @@ func denyfileCheck(path string) check {
 		return check{Name: "connector denyfile", OK: true, Detail: fmt.Sprintf("directory %s present", dir)}
 	}
 	return check{Name: "connector denyfile", OK: false, Detail: fmt.Sprintf("directory %s missing", dir)}
+}
+
+// llmCheck reports the post-decision incident analyst's configuration.
+// Config validity itself is already Load's doing — doctor only ever sees an
+// llm block that validated — so the line names the provider and model and
+// resolves the api key variable. A missing key is a WARNING, not a failure,
+// matching the kill-switch style of loud-but-not-failing: the analyst reads
+// its key at call time and is fail-open by design (I1) — a missing key
+// skips the incident summary, it never blocks an enforcement action — and
+// keys are routinely injected by a service manager after doctor runs. As
+// everywhere, the variable NAME and a verdict appear, never a value (I11).
+func llmCheck(l config.LLMConfig) check {
+	head := fmt.Sprintf("provider %s, model %s, api key", l.Provider, l.Model)
+	if l.APIKeyEnv == "" {
+		return check{Name: "connector llm", OK: true, Detail: fmt.Sprintf(
+			"%s: not configured (optional for provider %s)", head, l.Provider)}
+	}
+	if v, ok := os.LookupEnv(l.APIKeyEnv); ok && v != "" {
+		return check{Name: "connector llm", OK: true, Detail: fmt.Sprintf(
+			"%s: %s PRESENT", head, l.APIKeyEnv)}
+	}
+	return check{Name: "connector llm", OK: true, Detail: fmt.Sprintf(
+		"%s: %s MISSING (warning: the analyst skips incident summaries until the key is injected — keys are often provided by a service manager)", head, l.APIKeyEnv)}
 }
 
 // killSwitchCheck reports the enforcement kill switch (I9): a boolean in

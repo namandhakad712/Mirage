@@ -78,6 +78,16 @@ func buildConnectors(cfg *config.Config) ([]connectors.Connector, error) {
 		}
 		cs = append(cs, connectors.NewWebhook(whCfg.URL, []byte(secret)))
 	}
+	// The llm analyst is the one connector whose secret is NOT resolved
+	// here: its api key is read at call time and a missing variable skips
+	// that incident's summary (fail-open, I1) instead of failing boot —
+	// an analyst key must never keep serve from starting, and keys are
+	// often injected by a service manager after boot. The site name
+	// travels with the connector so the event JSON can name the
+	// deployment.
+	if l := cfg.Connectors.LLM; l.Provider != "" || l.BaseURL != "" || l.APIKeyEnv != "" || l.Model != "" || l.TimeoutMs != 0 {
+		cs = append(cs, connectors.NewLLM(l.Provider, l.BaseURL, l.APIKeyEnv, l.Model, cfg.Site, l.TimeoutMs))
+	}
 	if cfg.Connectors.Denyfile.Path != "" {
 		cs = append(cs, connectors.NewDenyFile(cfg.Connectors.Denyfile.Path))
 	}
@@ -96,6 +106,9 @@ func connectorNames(cfg *config.Config) []string {
 	}
 	if c := cfg.Connectors.Webhook; c.URL != "" || c.SecretEnv != "" {
 		names = append(names, "webhook")
+	}
+	if l := cfg.Connectors.LLM; l.Provider != "" || l.BaseURL != "" || l.APIKeyEnv != "" || l.Model != "" || l.TimeoutMs != 0 {
+		names = append(names, "llm")
 	}
 	if cfg.Connectors.Denyfile.Path != "" {
 		names = append(names, "denyfile")

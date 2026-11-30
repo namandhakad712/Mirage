@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"io"
 	"net/netip"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -58,6 +59,10 @@ const (
 	maxQueueCapacity = 1_000_000
 	minSharePct      = 1
 	maxSharePct      = 100
+
+	defaultLLMTimeoutMs = 8000
+	minLLMTimeoutMs     = 1000
+	maxLLMTimeoutMs     = 30000
 )
 
 // defaultProtectedRoutes is the canon protected-route list (spec/SIGNALS.md
@@ -172,6 +177,7 @@ type ConnectorsConfig struct {
 	Cloudflare CloudflareConfig `yaml:"cloudflare"`
 	Webhook    WebhookConfig    `yaml:"webhook"`
 	Denyfile   DenyfileConfig   `yaml:"denyfile"`
+	LLM        LLMConfig        `yaml:"llm"`
 }
 
 // CrowdSecConfig connects Mirage to a local CrowdSec LAPI. The machine
@@ -202,6 +208,54 @@ type DenyfileConfig struct {
 	Path string `yaml:"path"`
 }
 
+// LLMConfig is the post-decision incident analyst: when a ban is applied
+// or revoked, an OpenAI-compatible chat-completions endpoint is asked for
+// a short operator-facing summary, which is logged. It never influences a
+// decision, never sits in the request path (I3) and fails open (I1). The
+// API key lives in the environment like every connector secret (I11).
+type LLMConfig struct {
+	// Provider is the LLM provider: one of openai, anthropic, gemini,
+	// groq, mistral, openrouter, ollama or custom.
+	Provider string `yaml:"provider"`
+
+	// BaseURL overrides the provider's default base URL and is
+	// required when Provider is "custom". When set it must be an
+	// http or https URL with a host.
+	BaseURL string `yaml:"base_url"`
+
+	// APIKeyEnv names the environment variable holding the API key
+	// (I11: the value is resolved at call time, never stored). It is
+	// required for the hosted providers and optional for ollama and
+	// custom.
+	APIKeyEnv string `yaml:"api_key_env"`
+
+	// Model is the model asked for summaries. Required: an explicit
+	// operator choice, deliberately without a default.
+	Model string `yaml:"model"`
+
+	// TimeoutMs bounds each analyst call. Default 8000 when 0; must
+	// be 1000..30000 inclusive.
+	TimeoutMs int `yaml:"timeout_ms"`
+}
+
+// llmProviderNeedsKey maps every valid connectors.llm.provider to whether
+// its hosted API requires a key: map membership IS the provider enum, the
+// boolean is the api_key_env requirement. Duplicated from internal/
+// connectors' provider table with the same deliberate independence as the
+// replay harness's signal weights: config validation must not depend on
+// the connector layer, and a provider added without a config rule fails
+// loudly at boot instead of silently passing through.
+var llmProviderNeedsKey = map[string]bool{
+	"openai":     true,
+	"anthropic":  true,
+	"gemini":     true,
+	"groq":       true,
+	"mistral":    true,
+	"openrouter": true,
+	"ollama":     false,
+	"custom":     false,
+}
+
 // anySet reports whether any field is configured; an all-empty connector
 // block is treated as absent and skipped by validation.
 func (cs CrowdSecConfig) anySet() bool {
@@ -214,6 +268,10 @@ func (cf CloudflareConfig) anySet() bool {
 
 func (wh WebhookConfig) anySet() bool {
 	return wh.URL != "" || wh.SecretEnv != ""
+}
+
+func (l LLMConfig) anySet() bool {
+	return l.Provider != "" || l.BaseURL != "" || l.APIKeyEnv != "" || l.Model != "" || l.TimeoutMs != 0
 }
 
 // Default returns a Config with every default applied. It is the base Load
@@ -337,6 +395,13 @@ func (c *Config) applyDefaults() {
 	if c.Enforcement.Budgets.MaxSharePct == 0 {
 		c.Enforcement.Budgets.MaxSharePct = defaultMaxSharePct
 	}
+	// The llm timeout defaults only inside a configured block: an
+	// all-empty block must stay not-configured, not gain a value that
+	// anySet would read as "configured".
+	if l := c.Connectors.LLM; l.anySet() && l.TimeoutMs == 0 {
+		l.TimeoutMs = defaultLLMTimeoutMs
+		c.Connectors.LLM = l
+	}
 }
 
 // Validate checks every rule and returns all violations joined with
@@ -418,6 +483,36 @@ func (c *Config) Validate() error {
 	}
 	// Denyfile has a single field (path), so an all-empty block is simply
 	// not configured and there is nothing further to require.
+	if l := c.Connectors.LLM; l.anySet() {
+		if l.Provider == "" {
+			errs = append(errs, errors.New("connectors.llm.provider: required when the llm connector is configured"))
+		} else if _, ok := llmProviderNeedsKey[l.Provider]; !ok {
+			errs = append(errs, fmt.Errorf("connectors.llm.provider: must be one of openai, anthropic, gemini, groq, mistral, openrouter, ollama or custom (got %q)", l.Provider))
+		}
+		if l.Provider == "custom" && l.BaseURL == "" {
+			errs = append(errs, errors.New("connectors.llm.base_url: required when provider is custom"))
+		}
+		if l.BaseURL != "" {
+			// A parse failure leaves the zero URL, whose empty
+			// scheme and host fail the same check.
+			u, uerr := url.Parse(l.BaseURL)
+			if uerr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				errs = append(errs, fmt.Errorf("connectors.llm.base_url: must be an http or https URL with a host (got %q)", l.BaseURL))
+			}
+		}
+		if l.APIKeyEnv == "" && llmProviderNeedsKey[l.Provider] {
+			errs = append(errs, fmt.Errorf("connectors.llm.api_key_env: required when provider is %q (only ollama and custom may omit it)", l.Provider))
+		}
+		if l.Model == "" {
+			errs = append(errs, errors.New("connectors.llm.model: required when the llm connector is configured"))
+		}
+		// Zero means "use the default" (applyDefaults fills it on the
+		// Load path); anything else must sit inside the bound.
+		if t := l.TimeoutMs; t != 0 && (t < minLLMTimeoutMs || t > maxLLMTimeoutMs) {
+			errs = append(errs, fmt.Errorf("connectors.llm.timeout_ms: must be %d..%d (got %d)",
+				minLLMTimeoutMs, maxLLMTimeoutMs, t))
+		}
+	}
 
 	if len(errs) > 0 {
 		return errors.Join(errs...)

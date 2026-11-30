@@ -214,8 +214,76 @@ func TestLoad(t *testing.T) {
 			wantErr: "connectors.webhook.url:",
 		},
 		{
+			name:    "llm provider outside the enum rejected",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    provider: bedrock\n    model: m\n",
+			wantErr: "connectors.llm.provider:",
+		},
+		{
+			name:    "llm custom without base_url rejected",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    provider: custom\n    model: m\n",
+			wantErr: "connectors.llm.base_url: required when provider is custom",
+		},
+		{
+			name:    "llm base_url with a bad scheme rejected",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    provider: openai\n    base_url: ftp://example.test/v1\n    api_key_env: MIRAGE_TEST_LLM_KEY\n    model: m\n",
+			wantErr: "connectors.llm.base_url:",
+		},
+		{
+			name:    "llm hosted provider without api_key_env rejected",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    provider: openai\n    model: m\n",
+			wantErr: "connectors.llm.api_key_env:",
+		},
+		{
+			name:    "llm model required",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    provider: openai\n    api_key_env: MIRAGE_TEST_LLM_KEY\n",
+			wantErr: "connectors.llm.model:",
+		},
+		{
+			name:    "llm timeout alone counts as configured",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    timeout_ms: 5000\n",
+			wantErr: "connectors.llm.provider: required when the llm connector is configured",
+		},
+		{
+			name:    "llm timeout below the bound rejected",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    provider: openai\n    api_key_env: MIRAGE_TEST_LLM_KEY\n    model: m\n    timeout_ms: 999\n",
+			wantErr: "connectors.llm.timeout_ms:",
+		},
+		{
+			name:    "llm timeout above the bound rejected",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    provider: openai\n    api_key_env: MIRAGE_TEST_LLM_KEY\n    model: m\n    timeout_ms: 30001\n",
+			wantErr: "connectors.llm.timeout_ms:",
+		},
+		{
+			name: "llm ollama without api_key_env accepted, timeout defaulted",
+			yaml: "dashboard_token: t\nconnectors:\n  llm:\n    provider: ollama\n    model: llama3.2\n",
+			check: func(t *testing.T, cfg *Config) {
+				l := cfg.Connectors.LLM
+				if l.Provider != "ollama" || l.Model != "llama3.2" || l.APIKeyEnv != "" {
+					t.Errorf("LLM = %+v, want ollama/llama3.2 with no key env", l)
+				}
+				if l.TimeoutMs != 8000 {
+					t.Errorf("TimeoutMs = %d, want default 8000", l.TimeoutMs)
+				}
+			},
+		},
+		{
+			name: "llm custom with base_url and explicit timeout accepted",
+			yaml: "dashboard_token: t\nconnectors:\n  llm:\n    provider: custom\n    base_url: https://llm.internal.example.test/v1\n    model: m\n    timeout_ms: 15000\n",
+			check: func(t *testing.T, cfg *Config) {
+				l := cfg.Connectors.LLM
+				if l.BaseURL != "https://llm.internal.example.test/v1" || l.TimeoutMs != 15000 {
+					t.Errorf("LLM = %+v, want the explicit base_url and timeout kept", l)
+				}
+			},
+		},
+		{
+			name:    "unknown field inside the llm block rejected",
+			yaml:    "dashboard_token: t\nconnectors:\n  llm:\n    not_an_llm_field: 1\n",
+			wantErr: "field not_an_llm_field not found",
+		},
+		{
 			name: "empty connector blocks are accepted",
-			yaml: "dashboard_token: t\nconnectors:\n  crowdsec: {}\n  cloudflare: {}\n  webhook: {}\n  denyfile: {}\n",
+			yaml: "dashboard_token: t\nconnectors:\n  crowdsec: {}\n  cloudflare: {}\n  webhook: {}\n  denyfile: {}\n  llm: {}\n",
 		},
 		{
 			name: "explicit hash_ips false survives the true default",
@@ -291,6 +359,7 @@ func TestValidateCollectsAllViolations(t *testing.T) {
 		Store:          StoreConfig{RetentionDays: 9999},
 		Events:         EventsConfig{QueueCapacity: 1},
 		Enforcement:    EnforcementConfig{Enabled: true, Budgets: BudgetsConfig{MaxSharePct: 200}},
+		Connectors:     ConnectorsConfig{LLM: LLMConfig{Provider: "custom"}},
 	}
 	err := cfg.Validate()
 	if err == nil {
@@ -303,6 +372,8 @@ func TestValidateCollectsAllViolations(t *testing.T) {
 		"events.queue_capacity:",
 		"enforcement.budgets.max_share_pct:",
 		"enforcement.enabled:",
+		"connectors.llm.base_url: required when provider is custom",
+		"connectors.llm.model:",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("Validate error %q does not contain %q", err, want)
@@ -554,6 +625,10 @@ connectors:
     secret_env: MIRAGE_TEST_HOOK_SECRET
   denyfile:
     path: /etc/mirage/deny.txt
+  llm:
+    provider: openai
+    api_key_env: MIRAGE_TEST_LLM_KEY
+    model: gpt-4o-mini
 `)
 	cfg, err := Load(path)
 	if err != nil {
@@ -595,6 +670,14 @@ connectors:
 	}
 	if cfg.Connectors.Denyfile.Path != "/etc/mirage/deny.txt" {
 		t.Errorf("Denyfile.Path = %q", cfg.Connectors.Denyfile.Path)
+	}
+	if l := cfg.Connectors.LLM; l.Provider != "openai" || l.APIKeyEnv != "MIRAGE_TEST_LLM_KEY" || l.Model != "gpt-4o-mini" {
+		t.Errorf("LLM = %+v, want openai with the test key env and model", l)
+	}
+	// The llm timeout was left absent: a configured block gets the
+	// default, an empty block stays empty.
+	if cfg.Connectors.LLM.TimeoutMs != 8000 {
+		t.Errorf("LLM.TimeoutMs = %d, want default 8000", cfg.Connectors.LLM.TimeoutMs)
 	}
 
 	// Environment resolution works end to end on the loaded config; the

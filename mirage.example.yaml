@@ -208,3 +208,52 @@ connectors:
     # "# managed by mirage" header. Single key; empty means disabled.
     # Default: "" (disabled).
     path: ""          # e.g. "/etc/nginx/mirage-deny.conf"
+
+  llm:
+    # Post-decision incident analyst: after a ban is applied (or revoked),
+    # ask an OpenAI-compatible chat-completions endpoint for a short
+    # operator-facing summary of the incident and log it ("llm analyst
+    # summary"). Purely informational — the analyst never influences a
+    # decision, never sits in the request path (I3) and fails open (I1):
+    # any failure is logged and dropped, and a missing api key skips the
+    # summary instead of failing anything. An entirely empty block means
+    # not configured (disabled). Default: not configured.
+    #
+    # Providers and their default base URLs (an explicit base_url
+    # overrides whichever is listed):
+    #
+    #   openai      https://api.openai.com/v1
+    #   anthropic   https://api.anthropic.com/v1
+    #   gemini      https://generativelanguage.googleapis.com/v1beta/openai
+    #   groq        https://api.groq.com/openai/v1
+    #   mistral     https://api.mistral.ai/v1
+    #   openrouter  https://openrouter.ai/api/v1
+    #   ollama      http://127.0.0.1:11434/v1    (local; no api key)
+    #   custom      no default — base_url is REQUIRED (any
+    #               OpenAI-compatible endpoint, e.g. your own gateway)
+    #
+    # Required when any llm key is set; one of the eight above. Anything
+    # else is rejected at boot.
+    provider: ""      # e.g. "openai"
+    # Override of the provider's default base URL. REQUIRED when provider
+    # is "custom"; optional for every other provider. When set it must be
+    # an http or https URL with a host. Default: "" (the provider default).
+    base_url: ""      # e.g. "https://llm-gateway.internal.example.test/v1"
+    # Environment variable holding the API key. The key lives in the
+    # environment, NEVER in this file (I11): the value is read at call
+    # time and never stored. Required for the hosted providers (openai,
+    # anthropic, gemini, groq, mistral, openrouter); optional (may be
+    # empty or absent) for ollama and custom. A missing variable is a
+    # doctor warning, not a boot failure — the analyst skips summaries
+    # until the key is injected (often by a service manager).
+    api_key_env: ""   # e.g. "MIRAGE_LLM_API_KEY"
+    # The model asked for summaries. REQUIRED: an explicit operator
+    # choice — the analyst deliberately ships no default model. Whatever
+    # your endpoint serves, e.g. "gpt-4o-mini" on openai,
+    # "claude-3-5-haiku-latest" on anthropic, "llama3.2" on ollama.
+    model: ""         # e.g. "gpt-4o-mini"
+    # Per-call timeout in milliseconds. Bound: 1000..30000 inclusive.
+    # Default: 8000 (applied when the key is absent or 0 — 0 here keeps
+    # this disabled block entirely empty, like every other connector's
+    # empty strings).
+    timeout_ms: 0
