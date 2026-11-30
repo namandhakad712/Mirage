@@ -120,6 +120,28 @@ jobs:
       - name: Test the npm CLI installer
         run: cd packages/npm-installer && npm test
 
+  # The headline install path from the README, exercised for real on the
+  # exact pushed commit: npm installs the repository itself from the git
+  # URL, prepare builds the worker, postinstall downloads the release
+  # binary (SHA-256-verified into ~/.mirage/bin), and the linked `mirage`
+  # command must run. CI-only by design: a local `make check` must never
+  # mutate a developer's global npm tree.
+  npm-git:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install the repository from the git URL (the one-command path)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm install -g "github:namandhakad712/Mirage#${GITHUB_SHA}"
+
+      - name: The linked mirage command runs
+        run: mirage version
+
   simulator:
     runs-on: ubuntu-latest
     steps:
