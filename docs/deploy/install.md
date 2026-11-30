@@ -1,7 +1,7 @@
 ---
 layout: doc
 title: "Install"
-description: "Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source."
+description: "Every verified way to get Mirage: the two one-command installers, go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source."
 category: deploy
 order: 0
 ---
@@ -9,6 +9,57 @@ order: 0
 Every command on this page has actually been run, and what it produced
 was checked. Nothing is listed here that was not installed and executed
 from a clean state at least once.
+
+## One command — everything
+
+Two paths install the `mirage` CLI binary. Both download it from the
+project's own GitHub Releases, verify it against `checksums-sha256.txt`
+(SHA-256) before it is installed anywhere, and print exactly where they
+put it. Nothing is added to `PATH` behind your back — if the install
+directory is not on it, the exact `export` line to add is printed instead,
+and no shell config is ever edited.
+
+```sh
+# engine library + CLI binary + docs pointers
+npm install -g github:namandhakad712/Mirage
+
+# or, no npm at all:
+curl -fsSL https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/install.sh | bash
+```
+
+The shell path is `tools/install.sh`
+([source](https://github.com/namandhakad712/Mirage/blob/main/tools/install.sh)):
+it needs `curl` or `wget` and `sha256sum` or `shasum`, covers linux and
+macOS on amd64/arm64, installs to `~/.local/bin` by default, runs
+`mirage version` once to prove the binary executes, and refuses a checksum
+mismatch without installing anything. Its knobs:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `MIRAGE_VERSION` | latest | Pin a release, e.g. `0.3.1` |
+| `MIRAGE_INSTALL_DIR` | `$HOME/.local/bin` | Where the binary goes |
+| `MIRAGE_RELEASES_API` | `https://api.github.com/repos/namandhakad712/Mirage` | Releases API base (mirrors, testing) |
+
+The npm path installs the `@mirage-shield/engine` library and links the
+`mirage` command, which puts the verified binary in `~/.mirage/bin` — at
+install time when npm runs the repo's installer (an `npm install` inside a
+checkout), and otherwise — `--ignore-scripts` installs, or the registry
+engine package, which ships no install script at all — on the first
+`mirage` run: it prints that it is downloading, and `MIRAGE_SKIP_DOWNLOAD=1`
+refuses. The dedicated npm CLI installer package,
+`@mirage-shield/mirage` (zero dependencies, Node 18+), is publish-ready;
+publishing to the npm registry is pending credentials, and until then the
+same one-command path works via the git URL above (the repository README
+documents it).
+
+What was verified for this page: the installer logic — download, SHA-256
+verification, checksum-mismatch refusal, offline behavior, version
+pinning — runs offline against a local mock of the release endpoints in
+`packages/npm-installer`'s test suite (`npm test` inside that package);
+`tools/install.sh` was run the same way against a local mirror of a
+release (success, pinned install, tampered-checksum refusal); and the npm
+one-command path was exercised end to end with `npm install -g` from a
+local clone of the repository against the same mock.
 
 ## Go core — the CLI
 
@@ -128,6 +179,22 @@ config is read once at boot, never watched. The full server topology
 (nginx in front, deny maps) is the [nginx
 guide]({{ site.baseurl }}/deploy/nginx.html).
 
+## Upgrading the CLI — `mirage upgrade`
+
+```sh
+mirage upgrade             # self-update to the latest release
+mirage upgrade --dry-run   # show what would happen, change nothing
+```
+
+New in v0.4.0. `mirage upgrade` fetches the latest release from the same
+GitHub Releases, verifies its SHA-256 against `checksums-sha256.txt`, and
+atomically replaces the running binary — the old binary stays in place
+until the new one has verified, and a failed verification installs
+nothing. It is opt-in: nothing updates silently. It requires a release
+build — a development build without a release stamp refuses rather than
+guess — and `MIRAGE_UPGRADE_BASE` overrides the releases base URL, for
+testing against a local mirror.
+
 ## What is deliberately not here
 
 No Docker image is published, because one has never been built and
@@ -140,7 +207,7 @@ was verified — not before.
 
 | What | Version |
 | --- | --- |
-| Current release | v0.3.1 |
+| Current release | v0.4.0 |
 | Signal spec | SIGNALS v1.1.1 |
 | Adapter protocol | v1 |
 | Decoy catalog | v1 |

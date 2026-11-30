@@ -39,8 +39,32 @@ the console below is a real `mirage serve` catching a seeded attack ladder
 
 ## Install
 
-Four verified paths — no install script, nothing touches `PATH` behind
-your back:
+The two one-command paths — the CLI binary comes from GitHub Releases,
+SHA-256-verified, and both say exactly where they put it:
+
+```sh
+# Everything in one command — the CLI binary (downloaded from GitHub Releases,
+#    SHA-256-verified) + the engine + docs pointers
+npm install -g github:namandhakad712/Mirage
+# or, no npm at all:
+curl -fsSL https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/install.sh | bash
+```
+
+Nothing here touches `PATH` behind your back. The shell installer puts the
+binary in `~/.local/bin` (and prints the exact `export` line if that is not
+on `PATH`). The npm path installs the engine library and links the
+`mirage` command, which puts the verified binary in `~/.mirage/bin` — at
+install time when npm runs the repo's installer (an `npm install` inside a
+checkout does), and otherwise — lifecycle scripts blocked, or the registry
+engine package, which ships no install script at all — on the first
+`mirage` run: printed as it happens, refusable with
+`MIRAGE_SKIP_DOWNLOAD=1`. The registry npm CLI package
+`@mirage-shield/mirage` — the installer itself, publish-ready (publish is
+pending credentials) — takes this same git-URL path today. `mirage
+upgrade` (new in v0.4.0: self-update, SHA-256-verified, opt-in — nothing
+updates silently) refreshes the binary in place.
+
+Or take the four verified paths one piece at a time:
 
 ```sh
 # 1. The Go CLI (transparent proxy + dashboard + console) — rule data
@@ -159,7 +183,7 @@ only the request's own score and class pick the rung.
 | `internal/detect` | The SIGNALS v1.1.1 decision engine: deterministic scoring, verdict ladder, gating rules; the golden-vector parity target. |
 | `internal/decoy` | The decoy data layer: strict catalog loader, deterministic renderer, pollution suite (I8, I12–I14). |
 | `internal/enforce` | The verdict gatekeeper: per-verdict budgets and the global kill switch (I5, I9). |
-| `internal/connectors` | Denyfile, webhook, CrowdSec LAPI and Cloudflare adapters behind one retry envelope. |
+| `internal/connectors` | Denyfile, webhook, CrowdSec LAPI, Cloudflare and LLM analyst adapters behind one retry envelope. |
 | `packages/mirage-worker` | The Cloudflare Worker: TypeScript port of the engine, zero runtime dependencies, fail-open (Apache-2.0). |
 
 Decisions are made on an in-memory snapshot under a hard deadline — no
@@ -206,23 +230,25 @@ internal/            Go core: model, config, store, events, detect, decoy,
                      edge (HTTP middleware), enforce, connectors
 cmd/mirage/          the mirage CLI: init, doctor, posture, replay, serve,
                      version
-packages/            mirage-worker — TypeScript Cloudflare Worker (Apache-2.0)
+packages/            mirage-worker — TypeScript Cloudflare Worker (Apache-2.0);
+                     mirage-python — the Python engine port; npm-installer —
+                     @mirage-shield/mirage, the npm CLI installer package
 lab/                 fault-injection and adversarial test lab
-tools/               vector generator, docs-site sync + integrity gates
+tools/               vector generator, docs-site sync + integrity gates,
+                     install.sh — the shell one-command CLI installer
 ```
 
 ## Status
 
 All components shipped and gated; the current release is
-[v0.3.1](https://github.com/namandhakad712/Mirage/releases) — the Python
-engine port, the cross-engine fuzz harness, three inter-implementation
-divergences found and spec-pinned, a self-contained `go install` binary,
-and a first-time-operator usability pass. What exists now:
+[v0.4.0](https://github.com/namandhakad712/Mirage/releases) — the LLM
+analyst connector, one-command installers, self-upgrade, and provenance +
+decision-models documentation. What exists now:
 
 - The constitution: fifteen invariants, charter, claims policy, known
   limits, ADRs.
 - The normative specs (SIGNALS v1.1.1, adapter protocol v1, decoy catalog
-  v1), the shared data files, and the golden vectors — 27 cases / 74
+  v1), the shared data files, and the golden vectors — 27 cases / 100
   requests, hand-computed and machine cross-checked, plus a 720-request
   seeded fuzz corpus — run over four seeds in CI — that the Go,
   TypeScript and Python engines must answer identically.
