@@ -3,7 +3,7 @@
   "version": "0.4.0",
   "type": "module",
   "license": "Apache-2.0",
-  "description": "The Mirage SIGNALS v1.1.1 decision engine as a library: eleven deterministic signals, the verdict ladder, decoy routing \u2014 zero runtime dependencies, identical to the Go core on all 27 golden vectors.",
+  "description": "The Mirage SIGNALS v1.1.1 decision engine as a library: eleven deterministic signals, the verdict ladder, decoy routing — zero runtime dependencies, identical to the Go core on all 27 golden vectors.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/namandhakad712/Mirage.git"
@@ -42,7 +42,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "prepare": "cd packages/mirage-worker && npm install && npm run build",
+    "prepare": "cd packages/mirage-worker && npm install --include=dev && npm run build",
     "test": "cd packages/mirage-worker && npm test",
     "postinstall": "node -e \"require('fs').existsSync('packages/npm-installer/install.js')?require('child_process').spawnSync(process.execPath,['packages/npm-installer/install.js'],{stdio:'inherit'}):0\""
   }

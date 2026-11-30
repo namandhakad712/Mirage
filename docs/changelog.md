@@ -71,6 +71,11 @@ together.
   the 720-request fuzz corpus over four seeds, CI-enforced.
 - **CI**: a fifth job runs the installer package's offline test suite;
   `make check` now covers it locally (`installer-test`).
+- **npm git-URL install hardened**: a global `npm i -g github:…` runs
+  `prepare` in a production-configured child environment, which omitted the
+  worker's build-time dev dependencies (js-yaml, typescript) — prepare now
+  forces `--include=dev`, verified end to end from a clean prefix; the
+  worker package metadata is bumped to 0.4.0 alongside the root.
 - **Docs accuracy**: hub tables (guide, reference) list the new pages;
   golden-vector counts corrected to 27/100 everywhere (one README spot
   said 74); `spec/SIGNALS.md` v1.1.1 in the llms.txt header; `mirage
