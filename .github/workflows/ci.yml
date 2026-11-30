@@ -120,12 +120,14 @@ jobs:
       - name: Test the npm CLI installer
         run: cd packages/npm-installer && npm test
 
-  # The headline install path from the README, exercised for real on the
-  # exact pushed commit: npm installs the repository itself from the git
-  # URL, prepare builds the worker, postinstall downloads the release
-  # binary (SHA-256-verified into ~/.mirage/bin), and the linked `mirage`
-  # command must run. CI-only by design: a local `make check` must never
-  # mutate a developer's global npm tree.
+  # The npm install path from the README, exercised for real on the exact
+  # pushed commit: npm installs the repository itself from the git URL
+  # (prepare builds the worker), then the `mirage` shim runs through npx
+  # and self-serves the SHA-256-verified release binary on first use.
+  # Deliberately project-local, not `-g`: global installs of git-URL
+  # packages currently fail inside npm itself (ENOTDIR/EUSAGE on scoped
+  # git deps, npm 10.8/11.x). The registry-published tarball of
+  # @mirage-shield/mirage installs globally without that bug.
   npm-git:
     runs-on: ubuntu-latest
     steps:
@@ -134,13 +136,19 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install the repository from the git URL (the one-command path)
+      - name: Install the repository from the git URL (the npm path)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm install -g "github:namandhakad712/Mirage#${GITHUB_SHA}"
+        run: |
+          mkdir "$RUNNER_TEMP/npm-git-test" && cd "$RUNNER_TEMP/npm-git-test"
+          npm install "github:namandhakad712/Mirage#${GITHUB_SHA}"
 
-      - name: The linked mirage command runs
-        run: mirage version
+      - name: The mirage command runs (shim self-serves the verified binary)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/npm-git-test"
+          npx --no-install mirage version
 
   simulator:
     runs-on: ubuntu-latest

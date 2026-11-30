@@ -51,23 +51,25 @@ The two one-command paths — the CLI binary comes from GitHub Releases,
 SHA-256-verified, and both say exactly where they put it:
 
 ```sh
-# Everything in one command — the CLI binary (downloaded from GitHub Releases,
-#    SHA-256-verified) + the engine + docs pointers
-npm install -g github:namandhakad712/Mirage
-# or, no npm at all:
+# The CLI in one command — binary from GitHub Releases, SHA-256-verified
 curl -fsSL https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/install.sh | bash
+
+# The npm path — engine library + the mirage command (the shim
+# self-serves the verified release binary on first run)
+npm install github:namandhakad712/Mirage
+npx mirage init
 ```
 
 Nothing here touches `PATH` behind your back. The shell installer puts the
 binary in `~/.local/bin` (and prints the exact `export` line if that is not
-on `PATH`). The npm path installs the engine library and links the `mirage`
-command; the verified binary lands in `~/.mirage/bin` — at install time on
-an explicit global install (`npm i -g` — the one-command path above), on the
-first `mirage` run otherwise (project installs of the engine stay
-download-free and silent), printed as it happens and refusable with
-`MIRAGE_SKIP_DOWNLOAD=1`. The registry npm CLI package
-`@mirage-shield/mirage` — the installer itself, publish-ready (publish is
-pending credentials) — takes this same git-URL path today. `mirage
+on `PATH`). The npm path installs the engine library; the `mirage` shim
+then fetches the SHA-256-verified release binary into `~/.mirage/bin` on
+first run — printed as it happens, refusable with
+`MIRAGE_SKIP_DOWNLOAD=1`. One honest caveat: a global
+`npm i -g github:…` currently fails inside npm itself (ENOTDIR/EUSAGE on
+scoped git dependencies, npm 10.8/11.x) — the dedicated
+`@mirage-shield/mirage` installer package is publish-ready and, once on
+the registry, installs globally from a tarball without that bug. `mirage
 upgrade` (new in v0.4.0: self-update, SHA-256-verified, opt-in — nothing
 updates silently) refreshes the binary in place.
 

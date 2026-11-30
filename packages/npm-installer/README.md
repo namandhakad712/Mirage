@@ -18,13 +18,18 @@ package links runs the binary from there and forwards its exit code.
 npm install -g @mirage-shield/mirage
 ```
 
-Publishing to the npm registry is pending credentials — until the package
-is published, the same one-command path works straight from the repository
-(the root README documents it):
+Publishing to the npm registry is pending credentials. Straight from the
+repository today (the root README documents the same path):
 
 ```sh
-npm install -g github:namandhakad712/Mirage
+npm install github:namandhakad712/Mirage
+npx mirage init
 ```
+
+A global `npm i -g github:…` currently fails inside npm itself
+(ENOTDIR/EUSAGE on scoped git dependencies, npm 10.8/11.x) — registry
+tarballs like this package install globally without that bug, which is
+one of the reasons the dedicated package exists.
 
 That path installs the `@mirage-shield/engine` library and links the
 `mirage` command. npm ships the command shim (`bin/mirage.js`; bin files

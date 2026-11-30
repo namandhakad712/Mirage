@@ -42,28 +42,30 @@ mismatch without installing anything. Its knobs:
 | `GITHUB_TOKEN` | unset | Optional bearer token for the releases API (rate-limited environments); forwarded, never echoed |
 
 The npm path installs the `@mirage-shield/engine` library and links the
-`mirage` command; the verified binary lands in `~/.mirage/bin` — at
-install time on an explicit global install (`npm i -g` — the one-command
-path above), on the first `mirage` run otherwise (project installs of the
-engine library stay download-free and silent), it prints that it is
-downloading, and `MIRAGE_SKIP_DOWNLOAD=1` refuses. The dedicated npm CLI
-installer package, `@mirage-shield/mirage` (zero dependencies, Node 18+),
-is publish-ready; publishing to the npm registry is pending credentials,
-and until then the same one-command path works via the git URL above (the
-repository README documents it).
+`mirage` command; the shim fetches the SHA-256-verified release binary
+into `~/.mirage/bin` on first run — it prints that it is downloading, and
+`MIRAGE_SKIP_DOWNLOAD=1` refuses. One honest caveat: a global
+`npm i -g github:…` currently fails inside npm itself (ENOTDIR/EUSAGE on
+scoped git dependencies, npm 10.8/11.x), so the verified git-URL form is
+the project-local one. The dedicated npm CLI installer package,
+`@mirage-shield/mirage` (zero dependencies, Node 18+), is publish-ready;
+registry tarballs install globally without that npm bug, and until it is
+published the same installer runs from a checkout directory.
 
 What was verified for this page: the installer logic — download, SHA-256
 verification, checksum-mismatch refusal, offline behavior, version
 pinning — runs offline against a local mock of the release endpoints in
 `packages/npm-installer`'s test suite (`npm test` inside that package);
 `tools/install.sh` was run the same way against a local mirror of a
-release (success, pinned install, tampered-checksum refusal); and the npm
-one-command path was exercised end to end with `npm install -g` against
-the live repository: the git-URL install builds the worker (npm passes
-`npm_config_global=true` down to `prepare`, so prepare forces it back to
-false and includes dev dependencies; the build invokes the local
-TypeScript compiler directly rather than `npx tsc`), postinstall
-downloads the release binary, and the linked `mirage` command runs.
+release (success, pinned install, tampered-checksum refusal); the npm path was
+exercised end to end against the live repository: the project-local
+git-URL install builds the worker (npm passes `npm_config_global=true`
+down to `prepare`, so prepare forces it back to false and includes dev
+dependencies; the build invokes the local TypeScript compiler directly
+rather than `npx tsc`), and `npx mirage version` self-served the
+verified release binary and ran it. The global `-g` git-URL form is
+documented as NOT working: it fails inside npm itself, and the CI job
+gates the working project-local form instead.
 
 ## Go core — the CLI
 
