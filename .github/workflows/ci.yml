@@ -103,6 +103,23 @@ jobs:
       - name: Test the worker
         run: cd packages/mirage-worker && npm test
 
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # The installer package is zero-dependency and fully offline
+      # (node --test against a mock server), so deliberately no `npm ci`
+      # step here: nothing to install, no network to reach.
+      - name: Test the npm CLI installer
+        run: cd packages/npm-installer && npm test
+
   simulator:
     runs-on: ubuntu-latest
     steps:

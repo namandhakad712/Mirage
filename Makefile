@@ -8,6 +8,7 @@
 #   build      go build
 #   test       go test -race
 #   vectors    golden-vector cross-check (tools/gen_vectors.py)
+#   installer-test  npm CLI-installer tests (offline, zero deps)
 #   slop       grep gate over code files
 #   site-sync  regenerate the docs-site mirrors and manifests
 #   site-check verify the docs site: sync freshness + structural integrity
@@ -46,7 +47,7 @@ slop_code_files := $(shell find . \( -name .git -o -name node_modules -o -name d
 slop_slot_exempt := ./internal/decoy/% ./packages/mirage-worker/src/render.ts ./packages/mirage-worker/test/render.test.ts
 slop_slot_files := $(filter-out $(slop_slot_exempt),$(slop_code_files))
 
-.PHONY: help fmt fmt-check vet build test vectors worker-build worker-test slop site-sync site-check check clean
+.PHONY: help fmt fmt-check vet build test vectors installer-test worker-build worker-test slop site-sync site-check check clean
 
 help: ## Print this target list (default target)
 	@printf 'Mirage build and quality gates\n\n'
@@ -73,6 +74,13 @@ test: ## Run every test with the race detector
 
 vectors: ## Regenerate the golden vectors and cross-check both sources
 	$(PYTHON) tools/gen_vectors.py
+
+# The npm CLI-installer package is zero-dependency and fully offline
+# (node --test against a mock server), so `npm test` needs no install
+# step and no network. `make check` runs this gate, so local check covers
+# what the CI installer job runs.
+installer-test: ## Run the npm CLI-installer tests (offline, zero deps)
+	cd packages/npm-installer && $(NPM) test
 
 fuzz: ## Cross-engine fuzz: Go + TypeScript + Python engines must answer identically on random traffic (multi-seed)
 	$(PYTHON) tools/fuzz_crosscheck.py
@@ -115,7 +123,7 @@ slop: ## Grep gate: reject unfinished-work markers in code files
 	fi; \
 	echo "slop: clean ($(words $(slop_code_files)) code files scanned)"
 
-check: fmt-check vet build test vectors slop ## Run every quality gate CI runs
+check: fmt-check vet build test vectors installer-test slop ## Run every quality gate CI runs
 	@echo "check: all gates green"
 
 clean: ## Remove build and test artifacts (never mirage.db or dotfiles)
