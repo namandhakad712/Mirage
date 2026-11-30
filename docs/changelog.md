@@ -10,6 +10,37 @@ All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
 
+## [0.4.1] - 2026-11-30
+
+### Fixed — 2026-11-30 (the one-in-N CI flake: the edge watchdog vs the
+race detector)
+
+The first CI run of the v0.4.0 tree failed once in `internal/edge`:
+`TestConcurrentRequestsThroughOneEdge` asserted the origin saw exactly
+the 96 ordinary pages, and it saw 97 — under `-race` on a loaded runner
+one cold decide took 5.26 ms against the watchdog's 5 ms wall-clock
+budget, failed open exactly as I1 demands, and that one decoy-destined
+request landed on the origin. The re-run passed: one-in-N flakiness. The
+root cause was the test, not the code — the watchdog did its job; the
+test coupled an exact-count assertion to a budget its subject
+(concurrency safety, decoy routing) was never about.
+
+- The edge watchdog's budget is injectable now (`edge.Options.DecideBudget`);
+  the default remains the protocol's 5 ms, and production never sets it.
+- The concurrency test decouples: a generous budget plus one warm-up decoy
+  request that pays the cold path (first session, first render, first
+  client dial) before the burst measures steady state.
+- The watchdog itself — pinned nowhere before — gets its own test:
+  `TestEdgeWatchdogFailsOpenOnOverrun` runs with a 1 ns budget, which
+  every real decide overruns deterministically, and asserts the request
+  passes to the origin with the verdict discarded.
+
+No production behavior changed; the v0.4.0 binaries carry no defect
+from this — it was test nondeterminism. v0.4.1 also carries the npm
+git-URL install fixes that landed after the v0.4.0 tag (documented in
+the [0.4.0] notes above): the working one-command npm path is the one
+in this release, not in the v0.4.0 tree.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added — 2026-11-30 (one-command round: the LLM analyst, installers,

@@ -136,6 +136,14 @@ type harness struct {
 // the mode's own defaults (protect enables enforcement) run before the
 // caller's mutators, which may override them.
 func newHarness(t *testing.T, mode string, svcOpts service.Options, mutators ...func(*config.Config)) *harness {
+	return newHarnessEdge(t, mode, svcOpts, Options{}, mutators...)
+}
+
+// newHarnessEdge is newHarness with explicit edge Options. The clock is
+// still defaulted to the frozen one, so callers pass only what they need —
+// today that is the watchdog budget: tight to pin the fail-open path,
+// generous to keep it out of tests that are not about it.
+func newHarnessEdge(t *testing.T, mode string, svcOpts service.Options, eo Options, mutators ...func(*config.Config)) *harness {
 	t.Helper()
 	rules, cat := loadTestRules(t)
 	defaults := func(c *config.Config) {
@@ -158,7 +166,10 @@ func newHarness(t *testing.T, mode string, svcOpts service.Options, mutators ...
 	if err != nil {
 		t.Fatalf("new service: %v", err)
 	}
-	e, err := New(cfg, svc, Options{Clock: frozenClock})
+	if eo.Clock == nil {
+		eo.Clock = frozenClock
+	}
+	e, err := New(cfg, svc, eo)
 	if err != nil {
 		t.Fatalf("new edge: %v", err)
 	}
@@ -1082,12 +1093,36 @@ func TestConcurrentRequestsThroughOneEdge(t *testing.T) {
 	// stateless by design (I3 — every lock belongs to the Service), so the
 	// race detector must find nothing. Half the requests are decoy routes
 	// (served from the catalog, never forwarded), half ordinary pages.
-	h := newHarness(t, config.ModeProtect, service.Options{}, func(c *config.Config) {
-		c.TrustedProxyCIDRs = []string{"127.0.0.1/32"}
-	})
+	//
+	// The watchdog budget is set generous: this test's subject is
+	// concurrency and decoy routing, not the 5 ms contract. Under -race on
+	// a loaded runner a cold decide can exceed the production budget, and
+	// the resulting fail-open (correct in production, where the budget IS
+	// the contract) would put one decoy request on the origin and break
+	// the exact count below — a one-in-N CI flake, seen once on v0.4.0's
+	// first run. The watchdog itself is pinned by
+	// TestEdgeWatchdogFailsOpenOnOverrun.
+	h := newHarnessEdge(t, config.ModeProtect, service.Options{},
+		Options{DecideBudget: 10 * time.Second},
+		func(c *config.Config) {
+			c.TrustedProxyCIDRs = []string{"127.0.0.1/32"}
+		})
 	up := newUpstream()
 	srv := serveBehindProxy(t, h, up.handler())
 	client := srv.Client()
+
+	// One warm-up request pays the cold path (first session, first decoy
+	// render, first client dial) single-threaded, so the burst below
+	// measures steady-state concurrency. It is a decoy route, so the
+	// origin count is unaffected.
+	warm := proxyRequest(t, srv, "GET", "/.env", "203.0.113.99")
+	warm.Header.Set("User-Agent", browserUA)
+	if resp, err := client.Do(warm); err != nil {
+		t.Fatalf("warm-up request: %v", err)
+	} else {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+	}
 
 	const workers = 8
 	const perWorker = 24 // even: half ordinary pages, half decoy routes
@@ -1123,6 +1158,31 @@ func TestConcurrentRequestsThroughOneEdge(t *testing.T) {
 	// only the ordinary pages.
 	if want := workers * perWorker / 2; up.count() != want {
 		t.Fatalf("origin saw %d requests, want %d (decoy routes never reach it)", up.count(), want)
+	}
+}
+
+// The watchdog: a decide whose wall time exceeds the edge's budget must
+// fail open — the request passes to the origin unmodified and the verdict
+// is discarded rather than applied. Pinned with a 1 ns budget, which every
+// real decide overruns deterministically; the Service's own budget check
+// cannot cover this case because its clock here is the frozen one, which
+// is exactly the lying-clock scenario the watchdog exists for.
+func TestEdgeWatchdogFailsOpenOnOverrun(t *testing.T) {
+	h := newHarnessEdge(t, config.ModeProtect, service.Options{},
+		Options{DecideBudget: time.Nanosecond})
+	up := newUpstream()
+	hh := h.edge.Wrap(up.handler())
+
+	r := newEdgeRequest("GET", "/.env", "203.0.113.90")
+	r.Header.Set("User-Agent", browserUA)
+	rec := httptest.NewRecorder()
+	hh.ServeHTTP(rec, r)
+
+	if up.count() != 1 {
+		t.Fatalf("origin saw %d requests, want 1 (an overrun passes; the decoy verdict is discarded)", up.count())
+	}
+	if rec.Code != http.StatusOK || rec.Body.String() != "origin-ok" {
+		t.Fatalf("overrun answer = %d %q, want the origin's 200 origin-ok (fail open, I1)", rec.Code, rec.Body.String())
 	}
 }
 

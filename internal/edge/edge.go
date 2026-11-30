@@ -66,23 +66,41 @@ const (
 	textContentType = "text/plain; charset=utf-8"
 )
 
-// decisionBudget is the wall-clock budget the edge defends on its own,
-// independently of the Service's internal deadline checks: the protocol's
-// recommended 5 ms (ADAPTER-PROTOCOL section 2), the same constant the
-// default-configured Service measures itself against and the worker
-// hardcodes as DECISION_DEADLINE_MS. The Service owns the authoritative
-// check — this one exists for the case it cannot see: a Service whose
-// injected clock is frozen or lies while real time burns (a broken test
-// double, a wedged clock source). On overrun the request passes and one
-// line is logged (I1); the decision is discarded rather than applied,
-// matching the worker's recordFailOpen path.
-const decisionBudget = time.Duration(service.DefaultDecideBudgetMs) * time.Millisecond
+// defaultDecisionBudget is the wall-clock budget the edge defends on its
+// own, independently of the Service's internal deadline checks: the
+// protocol's recommended 5 ms (ADAPTER-PROTOCOL section 2), the same
+// constant the default-configured Service measures itself against and
+// the worker hardcodes as DECISION_DEADLINE_MS. The Service owns the
+// authoritative check — this one exists for the case it cannot see: a
+// Service whose injected clock is frozen or lies while real time burns (a
+// broken test double, a wedged clock source). On overrun the request
+// passes and one line is logged (I1); the decision is discarded rather
+// than applied, matching the worker's recordFailOpen path.
+//
+// The budget is injectable through Options.DecideBudget for the same
+// reason the clock is injectable: a test pinning the watchdog sets it
+// tight enough to force an overrun deterministically, and a test whose
+// subject is something else decouples from it. That second case is not
+// cosmetic — the race detector's 5-20x slowdown can push a cold,
+// contended decide past the production budget on a loaded CI runner,
+// and that fail-open (correct in production, where the budget IS the
+// contract) must not break a concurrency test's exact-count assertion
+// by exactly one request. Found as a one-in-N CI flake on v0.4.0's
+// first run; pinned here so it cannot come back.
+const defaultDecisionBudget = time.Duration(service.DefaultDecideBudgetMs) * time.Millisecond
 
 // Options tunes Edge construction. The zero value is production-shaped.
 type Options struct {
 	// Clock returns Unix ms; nil means time.Now. Tests inject a
 	// deterministic clock.
 	Clock func() int64
+
+	// DecideBudget is the wall-clock budget the edge's watchdog defends
+	// (see defaultDecisionBudget). Zero or negative means the protocol
+	// default. Production never sets it; tests inject a tight budget to
+	// pin the fail-open path, or a generous one to keep the watchdog out
+	// of tests that are not about it.
+	DecideBudget time.Duration
 }
 
 // Edge is the in-process HTTP adapter: it holds the validated config and
@@ -90,9 +108,10 @@ type Options struct {
 // for concurrent use — it carries no mutable state, so one Edge may wrap
 // every handler in the process.
 type Edge struct {
-	cfg   *config.Config // validated by the caller (Load/Validate); read-only here
-	svc   *service.Service
-	clock func() int64 // request timestamps (model.Request.TsMs), Unix ms
+	cfg    *config.Config // validated by the caller (Load/Validate); read-only here
+	svc    *service.Service
+	clock  func() int64  // request timestamps (model.Request.TsMs), Unix ms
+	budget time.Duration // the watchdog's wall-clock budget (Options.DecideBudget)
 }
 
 // New builds the edge middleware. cfg must have passed config.Validate;
@@ -109,7 +128,11 @@ func New(cfg *config.Config, svc *service.Service, opts Options) (*Edge, error) 
 	if clock == nil {
 		clock = func() int64 { return time.Now().UnixMilli() }
 	}
-	return &Edge{cfg: cfg, svc: svc, clock: clock}, nil
+	budget := opts.DecideBudget
+	if budget <= 0 {
+		budget = defaultDecisionBudget
+	}
+	return &Edge{cfg: cfg, svc: svc, clock: clock, budget: budget}, nil
 }
 
 // Wrap returns the middleware. Per request: build model.Request, call
@@ -193,9 +216,9 @@ func (e *Edge) decide(req model.Request) (d model.Decision, ok bool) {
 	}()
 	start := time.Now()
 	d = e.svc.Decide(req)
-	if elapsed := time.Since(start); elapsed > decisionBudget {
+	if elapsed := time.Since(start); elapsed > e.budget {
 		log.Printf("edge: decide over budget for %s %s from %s: %s > %s (failing open, I1)",
-			req.Method, model.Sanitize(req.Path, 0), model.Sanitize(req.ClientIP, 0), elapsed, decisionBudget)
+			req.Method, model.Sanitize(req.Path, 0), model.Sanitize(req.ClientIP, 0), elapsed, e.budget)
 		return d, false
 	}
 	return d, true
