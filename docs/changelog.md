@@ -86,7 +86,10 @@ together.
   explicit global installs (project installs of the engine library stay
   download-free and silent; the shim self-serves on first run). Verified
   end to end from a clean prefix against the live repository. The worker
-  package metadata is bumped to 0.4.0 alongside the root.
+  package metadata is bumped to 0.4.0 alongside the root. The one-command
+  npm path is now CI-gated end to end: a dedicated job installs the
+  repository itself from the git URL at the exact pushed commit (standard
+  npm) and runs the linked `mirage` command.
 - **Docs accuracy**: hub tables (guide, reference) list the new pages;
   golden-vector counts corrected to 27/100 everywhere (one README spot
   said 74); `spec/SIGNALS.md` v1.1.1 in the llms.txt header; `mirage
