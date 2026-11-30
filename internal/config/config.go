@@ -423,6 +423,12 @@ func (c *Config) Validate() error {
 	// local endpoint is one curl away from a full takeover.
 	if strings.TrimSpace(c.DashboardToken) == "" {
 		errs = append(errs, errors.New("dashboard_token: must not be empty (the dashboard requires a token even on loopback)"))
+	} else if strings.HasPrefix(c.DashboardToken, "CHANGE-ME") {
+		// And it must not still carry the example file's marker: that
+		// string is public in the repository, so a serve that boots with
+		// it is guarded by a password everyone can read. Fail closed at
+		// boot, where every other config error fails.
+		errs = append(errs, errors.New("dashboard_token: still the example file's marker — generate a real secret (openssl rand -hex 32) and set it"))
 	}
 
 	trustedProxies, err := model.ParsePrefixes(c.TrustedProxyCIDRs)

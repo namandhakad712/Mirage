@@ -191,3 +191,14 @@ jobs:
       # identical verdicts required.
       - name: Cross-engine fuzz agreement
         run: make fuzz
+
+      # The decision-model bench's own self-test: the engine must score
+      # 100% against itself through the candidate contract, or the
+      # harness (not the engine) is broken.
+      - name: Decision-model bench self-test
+        run: python3 tools/bench_model.py --reference
+
+      # The LLM reviewer pipeline, end to end against a live serve with
+      # the mock completion server (no key, no network beyond loopback).
+      - name: LLM reviewer end-to-end (mock LLM)
+        run: bash tools/test_llm_reviewer.sh

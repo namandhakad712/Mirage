@@ -4,6 +4,43 @@ All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
 
+## [0.4.2] - 2026-11-30
+
+### Security — and a lesson about unpushed work
+
+- **A `dashboard_token` still carrying the example file's `CHANGE-ME`
+  marker now fails closed at boot.** Copying `mirage.example.yaml` and
+  forgetting the one required edit used to boot a serve whose dashboard
+  was guarded by a string public in the repository — a known password.
+  `config.Validate` rejects it alongside the empty-token check; two
+  tests pin it. Provenance note: this fix was authored in the v0.3.2
+  round, whose commit was lost to a sandbox recycle before it could be
+  pushed (the recycle kept the repo, but not unpushed commits). It is
+  rebuilt here and re-pinned; v0.4.0 and v0.4.1 binaries carry the gap.
+
+### Added — the decision-model bench and the LLM log reviewer
+(restored from the same lost round, now alongside the v0.4.0 surfaces)
+
+- **`tools/bench_model.py`**: score any candidate decision model
+  against the engine on the golden vectors — request-level agreement,
+  verdict confusion matrix, over-ban/under-ban counts, first
+  divergences, non-zero exit below 100% (a gate, not a scoreboard).
+  Self-tests at 100% via `--reference`; `examples/models/` documents
+  the candidate contract with the reference wrapper and a deliberately
+  weak random model. This is the sanctioned place for an LLM as a
+  *decision maker*: offline, against labeled traffic — the decide loop
+  stays deterministic.
+- **`examples/llm-reviewer/`**: the on-demand LLM surface — reads
+  `/api/events`, groups sessions, asks an OpenAI-compatible endpoint
+  for operator triage. Read-only by construction (GETs + one LLM POST,
+  no write endpoint). The pipeline runs end to end under `--mock-llm`
+  against a live serve (`tools/test_llm_reviewer.sh`).
+- **CI**: the fuzz job gains the bench self-test and the reviewer
+  end-to-end step. The agent guide documents both surfaces; together
+  with `connectors.llm` (post-ban analyst) and the providers guide,
+  the LLM integration story is now: bench offline, analyze post-ban,
+  review on demand — and never in the request path.
+
 ## [0.4.1] - 2026-11-30
 
 ### Fixed — 2026-11-30 (the one-in-N CI flake: the edge watchdog vs the

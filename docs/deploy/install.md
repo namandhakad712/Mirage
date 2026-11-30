@@ -213,7 +213,7 @@ was verified — not before.
 
 | What | Version |
 | --- | --- |
-| Current release | v0.4.1 |
+| Current release | v0.4.2 |
 | Signal spec | SIGNALS v1.1.1 |
 | Adapter protocol | v1 |
 | Decoy catalog | v1 |

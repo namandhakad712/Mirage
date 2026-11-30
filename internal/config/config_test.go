@@ -84,6 +84,16 @@ func TestLoad(t *testing.T) {
 			wantErr: "dashboard_token:",
 		},
 		{
+			name:    "example marker token rejected (it is public in the repo)",
+			yaml:    "dashboard_token: \"CHANGE-ME-openssl-rand-hex-32\"\n",
+			wantErr: "still the example file's marker",
+		},
+		{
+			name:    "marker prefix rejected whatever the suffix",
+			yaml:    "dashboard_token: \"CHANGE-ME-b\"\n",
+			wantErr: "still the example file's marker",
+		},
+		{
 			name:    "unknown top-level field rejected",
 			yaml:    "dashboard_token: t\nnot_a_field: 1\n",
 			wantErr: "field not_a_field not found",

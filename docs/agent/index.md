@@ -95,6 +95,42 @@ value}]}`, replay `{ok, total, passed, failed, cases}` — see the
 [CLI reference]({{ site.baseurl }}/reference/cli.html) for the exact
 envelope and exit codes (0 ok, 1 failure or mismatch).
 
+## Evaluating a decision model (and where LLMs sit)
+
+Mirage is a harness for other decision makers as well as one itself,
+with one fixed rule: the decide loop is deterministic and pinned — no
+model, LLM or otherwise, ever enters the request path. Everything a
+model may do sits before or after a decision, never inside it:
+
+- **`tools/bench_model.py`** scores any candidate decision model
+  against the engine on the golden vectors. The candidate is a Python
+  module exposing `MODEL_FACTORY()` whose `decide(request)` returns
+  `{verdict, score, reason_code, signals}` and keeps its own session
+  state — the same contract the engine libraries accept, so a rule
+  system, a research prototype or an LLM-backed scorer drops in
+  unmodified. The harness reports request-level agreement, a verdict
+  confusion matrix, over-ban/under-ban counts and the first
+  divergences, and exits non-zero below 100%: a gate, not a scoreboard.
+  `python3 tools/bench_model.py --reference` self-tests at exactly
+  100%; `examples/models/` documents the contract, with the engine as
+  the reference and a deliberately weak model to show what failure
+  looks like.
+- **`connectors.llm`** is the in-product post-ban analyst: after a ban
+  is applied or revoked, a fail-open call to an OpenAI-compatible
+  endpoint writes a short operator summary — never a verdict input.
+  The providers, including the free tiers, are on the
+  [providers guide]({{ site.baseurl }}/guide/providers.html).
+- **`examples/llm-reviewer/`** is the on-demand surface: an operator
+  reads `/api/events`, groups sessions, and asks an LLM for triage.
+  Read-only by construction — GETs plus one LLM POST, no write
+  endpoint touched. The pipeline is exercised end to end by
+  `--mock-llm` against a live serve (`tools/test_llm_reviewer.sh`,
+  also a CI step); a real run needs an API key and a model you trust.
+
+The division of labor is the point: deterministic execution where
+latency and reproducibility are the contract, model judgment where
+seconds of latency and occasional hallucination cost nothing.
+
 ## What Mirage will ask of you
 
 If you are an agent writing code against this repo: the gates decide, not

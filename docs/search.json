@@ -1192,7 +1192,7 @@
         {
           "id": "versions",
           "heading": "Versions",
-          "text": "What Version Current release v0.4.1 Signal spec SIGNALS v1.1.1 Adapter protocol v1 Decoy catalog v1 Golden vectors 27 cases, 100 requests Licenses AGPL-3.0 (Go core) · Apache-2.0 (Worker, engine package)"
+          "text": "What Version Current release v0.4.2 Signal spec SIGNALS v1.1.1 Adapter protocol v1 Decoy catalog v1 Golden vectors 27 cases, 100 requests Licenses AGPL-3.0 (Go core) · Apache-2.0 (Worker, engine package)"
         }
       ]
     },
@@ -1407,7 +1407,7 @@
         {
           "id": "status",
           "heading": "Status",
-          "text": "All components shipped and gated; the current release is v0.4.1 — the LLM analyst connector, one-command installers, self-upgrade, and provenance + decision-models documentation. What exists now: The constitution: fifteen invariants, charter, claims policy, known limits, ADRs. The normative specs (SIGNALS v1.1.1, adapter protocol v1, decoy catalog v1), the shared data files, and the golden vectors — 27 cases / 100 requests, hand-computed and machine cross-checked, plus a 720-request seeded fuzz corpus — run over four seeds in CI — that the Go, TypeScript and Python engines must answer identically. The Go core: model, config, store, events, enforce and connectors, race-tested; the SIGNALS engine and the decoy data layer; the edge middleware and the mirage CLI with --json machine output. The fault-injection lab proving the invariants hold under store, queue, connector, budget, deadline and kill-switch faults. The Cloudflare Worker — deployable today, response-identical to the Go edge on the shared vectors — and the same engine as an npm package. The technical whitepaper with the citation record (CITATION.cff / BibTeX on the paper page). The build layer: Makefile gates, CI (Go + worker + docs), the hosted documentation site with its sync and integrity tooling. Version 1.0 is defined by exit criteria, not a date — see docs/design/MIRAGE-DESIGN.md section 12. Watch CHANGELOG.md for progress."
+          "text": "All components shipped and gated; the current release is v0.4.2 — the LLM analyst connector, one-command installers, self-upgrade, and provenance + decision-models documentation. What exists now: The constitution: fifteen invariants, charter, claims policy, known limits, ADRs. The normative specs (SIGNALS v1.1.1, adapter protocol v1, decoy catalog v1), the shared data files, and the golden vectors — 27 cases / 100 requests, hand-computed and machine cross-checked, plus a 720-request seeded fuzz corpus — run over four seeds in CI — that the Go, TypeScript and Python engines must answer identically. The Go core: model, config, store, events, enforce and connectors, race-tested; the SIGNALS engine and the decoy data layer; the edge middleware and the mirage CLI with --json machine output. The fault-injection lab proving the invariants hold under store, queue, connector, budget, deadline and kill-switch faults. The Cloudflare Worker — deployable today, response-identical to the Go edge on the shared vectors — and the same engine as an npm package. The technical whitepaper with the citation record (CITATION.cff / BibTeX on the paper page). The build layer: Makefile gates, CI (Go + worker + docs), the hosted documentation site with its sync and integrity tooling. Version 1.0 is defined by exit criteria, not a date — see docs/design/MIRAGE-DESIGN.md section 12. Watch CHANGELOG.md for progress."
         },
         {
           "id": "citing-mirage",
@@ -1468,6 +1468,21 @@
           "id": "",
           "heading": "",
           "text": "All notable changes to Mirage are documented here. Format follows Keep a Changelog; versions follow SemVer. Dates are UTC."
+        },
+        {
+          "id": "042---2026-11-30",
+          "heading": "0.4.2 - 2026-11-30",
+          "text": ""
+        },
+        {
+          "id": "security--and-a-lesson-about-unpushed-work",
+          "heading": "Security — and a lesson about unpushed work",
+          "text": "A dashboard_token still carrying the example file's CHANGE-ME marker now fails closed at boot. Copying mirage.example.yaml and forgetting the one required edit used to boot a serve whose dashboard was guarded by a string public in the repository — a known password. config.Validate rejects it alongside the empty-token check; two tests pin it. Provenance note: this fix was authored in the v0.3.2 round, whose commit was lost to a sandbox recycle before it could be pushed (the recycle kept the repo, but not unpushed commits). It is rebuilt here and re-pinned; v0.4.0 and v0.4.1 binaries carry the gap."
+        },
+        {
+          "id": "added--the-decision-model-bench-and-the-llm-log-reviewer",
+          "heading": "Added — the decision-model bench and the LLM log reviewer",
+          "text": "(restored from the same lost round, now alongside the v0.4.0 surfaces) tools/bench_model.py: score any candidate decision model against the engine on the golden vectors — request-level agreement, verdict confusion matrix, over-ban/under-ban counts, first divergences, non-zero exit below 100% (a gate, not a scoreboard). Self-tests at 100% via --reference; examples/models/ documents the candidate contract with the reference wrapper and a deliberately weak random model. This is the sanctioned place for an LLM as a decision maker: offline, against labeled traffic — the decide loop stays deterministic. examples/llm-reviewer/: the on-demand LLM surface — reads /api/events, groups sessions, asks an OpenAI-compatible endpoint for operator triage. Read-only by construction (GETs + one LLM POST, no write endpoint). The pipeline runs end to end under --mock-llm against a live serve (tools/test_llm_reviewer.sh). CI: the fuzz job gains the bench self-test and the reviewer end-to-end step. The agent guide documents both surfaces; together with connectors.llm (post-ban analyst) and the providers guide, the LLM integration story is now: bench offline, analyze post-ban, review on demand — and never in the request path."
         },
         {
           "id": "041---2026-11-30",
@@ -2308,6 +2323,11 @@
           "id": "machine-readable-cli-output",
           "heading": "Machine-readable CLI output",
           "text": "mirage doctor, mirage posture and mirage replay emit --json, each with its own envelope — doctor {ok, mode, spec_version, checks: {name, ok, detail}}, posture {mode, warnings, checks: {name, value}}, replay {ok, total, passed, failed, cases} — see the CLI reference for the exact envelope and exit codes (0 ok, 1 failure or mismatch)."
+        },
+        {
+          "id": "evaluating-a-decision-model-and-where-llms-sit",
+          "heading": "Evaluating a decision model (and where LLMs sit)",
+          "text": "Mirage is a harness for other decision makers as well as one itself, with one fixed rule: the decide loop is deterministic and pinned — no model, LLM or otherwise, ever enters the request path. Everything a model may do sits before or after a decision, never inside it: tools/bench_model.py scores any candidate decision model against the engine on the golden vectors. The candidate is a Python module exposing MODEL_FACTORY() whose decide(request) returns {verdict, score, reason_code, signals} and keeps its own session state — the same contract the engine libraries accept, so a rule system, a research prototype or an LLM-backed scorer drops in unmodified. The harness reports request-level agreement, a verdict confusion matrix, over-ban/under-ban counts and the first divergences, and exits non-zero below 100%: a gate, not a scoreboard. python3 tools/bench_model.py --reference self-tests at exactly 100%; examples/models/ documents the contract, with the engine as the reference and a deliberately weak model to show what failure looks like. connectors.llm is the in-product post-ban analyst: after a ban is applied or revoked, a fail-open call to an OpenAI-compatible endpoint writes a short operator summary — never a verdict input. The providers, including the free tiers, are on the providers guide. examples/llm-reviewer/ is the on-demand surface: an operator reads /api/events, groups sessions, and asks an LLM for triage. Read-only by construction — GETs plus one LLM POST, no write endpoint touched. The pipeline is exercised end to end by --mock-llm against a live serve (tools/test_llm_reviewer.sh, also a CI step); a real run needs an API key and a model you trust. The division of labor is the point: deterministic execution where latency and reproducibility are the contract, model judgment where seconds of latency and occasional hallucination cost nothing."
         },
         {
           "id": "what-mirage-will-ask-of-you",

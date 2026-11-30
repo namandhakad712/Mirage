@@ -3261,7 +3261,7 @@ was verified — not before.
 
 | What | Version |
 | --- | --- |
-| Current release | v0.4.1 |
+| Current release | v0.4.2 |
 | Signal spec | SIGNALS v1.1.1 |
 | Adapter protocol | v1 |
 | Decoy catalog | v1 |
@@ -4054,7 +4054,7 @@ tools/               vector generator, docs-site sync + integrity gates,
 ## Status
 
 All components shipped and gated; the current release is
-[v0.4.1](https://github.com/namandhakad712/Mirage/releases) — the LLM
+[v0.4.2](https://github.com/namandhakad712/Mirage/releases) — the LLM
 analyst connector, one-command installers, self-upgrade, and provenance +
 decision-models documentation. What exists now:
 
@@ -4175,6 +4175,43 @@ Source: changelog.md — https://namandhakad712.github.io/Mirage/changelog.html
 All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
+
+## [0.4.2] - 2026-11-30
+
+### Security — and a lesson about unpushed work
+
+- **A `dashboard_token` still carrying the example file's `CHANGE-ME`
+  marker now fails closed at boot.** Copying `mirage.example.yaml` and
+  forgetting the one required edit used to boot a serve whose dashboard
+  was guarded by a string public in the repository — a known password.
+  `config.Validate` rejects it alongside the empty-token check; two
+  tests pin it. Provenance note: this fix was authored in the v0.3.2
+  round, whose commit was lost to a sandbox recycle before it could be
+  pushed (the recycle kept the repo, but not unpushed commits). It is
+  rebuilt here and re-pinned; v0.4.0 and v0.4.1 binaries carry the gap.
+
+### Added — the decision-model bench and the LLM log reviewer
+(restored from the same lost round, now alongside the v0.4.0 surfaces)
+
+- **`tools/bench_model.py`**: score any candidate decision model
+  against the engine on the golden vectors — request-level agreement,
+  verdict confusion matrix, over-ban/under-ban counts, first
+  divergences, non-zero exit below 100% (a gate, not a scoreboard).
+  Self-tests at 100% via `--reference`; `examples/models/` documents
+  the candidate contract with the reference wrapper and a deliberately
+  weak random model. This is the sanctioned place for an LLM as a
+  *decision maker*: offline, against labeled traffic — the decide loop
+  stays deterministic.
+- **`examples/llm-reviewer/`**: the on-demand LLM surface — reads
+  `/api/events`, groups sessions, asks an OpenAI-compatible endpoint
+  for operator triage. Read-only by construction (GETs + one LLM POST,
+  no write endpoint). The pipeline runs end to end under `--mock-llm`
+  against a live serve (`tools/test_llm_reviewer.sh`).
+- **CI**: the fuzz job gains the bench self-test and the reviewer
+  end-to-end step. The agent guide documents both surfaces; together
+  with `connectors.llm` (post-ban analyst) and the providers guide,
+  the LLM integration story is now: bench offline, analyze post-ban,
+  review on demand — and never in the request path.
 
 ## [0.4.1] - 2026-11-30
 
@@ -6498,6 +6535,42 @@ each with its own envelope — doctor `{ok, mode, spec_version, checks:
 value}]}`, replay `{ok, total, passed, failed, cases}` — see the
 [CLI reference]({{ site.baseurl }}/reference/cli.html) for the exact
 envelope and exit codes (0 ok, 1 failure or mismatch).
+
+## Evaluating a decision model (and where LLMs sit)
+
+Mirage is a harness for other decision makers as well as one itself,
+with one fixed rule: the decide loop is deterministic and pinned — no
+model, LLM or otherwise, ever enters the request path. Everything a
+model may do sits before or after a decision, never inside it:
+
+- **`tools/bench_model.py`** scores any candidate decision model
+  against the engine on the golden vectors. The candidate is a Python
+  module exposing `MODEL_FACTORY()` whose `decide(request)` returns
+  `{verdict, score, reason_code, signals}` and keeps its own session
+  state — the same contract the engine libraries accept, so a rule
+  system, a research prototype or an LLM-backed scorer drops in
+  unmodified. The harness reports request-level agreement, a verdict
+  confusion matrix, over-ban/under-ban counts and the first
+  divergences, and exits non-zero below 100%: a gate, not a scoreboard.
+  `python3 tools/bench_model.py --reference` self-tests at exactly
+  100%; `examples/models/` documents the contract, with the engine as
+  the reference and a deliberately weak model to show what failure
+  looks like.
+- **`connectors.llm`** is the in-product post-ban analyst: after a ban
+  is applied or revoked, a fail-open call to an OpenAI-compatible
+  endpoint writes a short operator summary — never a verdict input.
+  The providers, including the free tiers, are on the
+  [providers guide]({{ site.baseurl }}/guide/providers.html).
+- **`examples/llm-reviewer/`** is the on-demand surface: an operator
+  reads `/api/events`, groups sessions, and asks an LLM for triage.
+  Read-only by construction — GETs plus one LLM POST, no write
+  endpoint touched. The pipeline is exercised end to end by
+  `--mock-llm` against a live serve (`tools/test_llm_reviewer.sh`,
+  also a CI step); a real run needs an API key and a model you trust.
+
+The division of labor is the point: deterministic execution where
+latency and reproducibility are the contract, model judgment where
+seconds of latency and occasional hallucination cost nothing.
 
 ## What Mirage will ask of you
 
