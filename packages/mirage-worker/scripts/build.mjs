@@ -11,10 +11,15 @@
 // honest build is plain tsc. Everything runs with zero runtime dependencies.
 import { spawnSync } from "node:child_process";
 
+// tsc runs via its real file path (node_modules/typescript/bin/tsc) through
+// node — never via npx: inside a git-dependency prepare, npm's machinery can
+// leave the local .bin off PATH, and a bare `npx tsc` then fetches the
+// unrelated "tsc" package from the registry instead of TypeScript.
+const tsc = "node_modules/typescript/bin/tsc";
 const steps = [
   { cmd: process.execPath, args: ["scripts/gen-data.mjs"], label: "gen-data" },
-  { cmd: "npx", args: ["tsc", "--project", "tsconfig.json"], label: "type-check (src + test)" },
-  { cmd: "npx", args: ["tsc", "--project", "tsconfig.build.json"], label: "emit dist/" },
+  { cmd: process.execPath, args: [tsc, "--project", "tsconfig.json"], label: "type-check (src + test)" },
+  { cmd: process.execPath, args: [tsc, "--project", "tsconfig.build.json"], label: "emit dist/" },
 ];
 
 for (const step of steps) {
