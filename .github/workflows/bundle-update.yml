@@ -1,0 +1,140 @@
+name: bundle-update
+
+# Auto-update the one vendored third-party asset in the repo: GSAP
+# (docs/assets/js/vendor/gsap.min.js), whose banner line carries the version
+# and whose version is echoed in docs/design-system.md. Runs weekly and on
+# demand; when npm has a newer GSAP it opens a PROPOSAL pull request — CI
+# gates it and a human merges it. Nothing is ever pushed straight to main,
+# and nothing is ever loaded from a CDN: the registry is queried from CI
+# only, the file stays vendored.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bundle-update
+  cancel-in-progress: true
+
+jobs:
+  gsap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Read the vendored GSAP version
+        id: vendored
+        run: |
+          current="$(grep -m1 -oE 'GSAP [0-9]+\.[0-9]+\.[0-9]+' docs/assets/js/vendor/gsap.min.js | cut -d' ' -f2)"
+          if [ -z "$current" ]; then
+            echo "could not read the GSAP version banner from docs/assets/js/vendor/gsap.min.js" >&2
+            exit 1
+          fi
+          echo "version=${current}" >> "$GITHUB_OUTPUT"
+          echo "vendored GSAP: ${current}"
+
+      # CI-only registry query: the docs site itself loads NOTHING from any
+      # CDN — the point of this workflow is to keep the vendored copy fresh
+      # so the site never has to.
+      - name: Fetch the latest GSAP version from npm
+        id: latest
+        run: |
+          latest="$(curl -fsSL https://registry.npmjs.org/gsap/latest \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])')"
+          if [ -z "$latest" ]; then
+            echo "could not read the latest GSAP version from the npm registry" >&2
+            exit 1
+          fi
+          echo "version=${latest}" >> "$GITHUB_OUTPUT"
+          echo "latest GSAP on npm: ${latest}"
+
+      - name: Compare vendored vs latest
+        id: compare
+        env:
+          CURRENT: ${{ steps.vendored.outputs.version }}
+          LATEST: ${{ steps.latest.outputs.version }}
+        run: |
+          if [ "$CURRENT" = "$LATEST" ]; then
+            echo "update=false" >> "$GITHUB_OUTPUT"
+            echo "vendored GSAP ${CURRENT} is already current - no PR needed"
+          else
+            echo "update=true" >> "$GITHUB_OUTPUT"
+            echo "vendored GSAP ${CURRENT} is behind latest ${LATEST}"
+          fi
+
+      - name: Vendor the new gsap.min.js
+        if: steps.compare.outputs.update == 'true'
+        env:
+          LATEST: ${{ steps.latest.outputs.version }}
+        run: |
+          set -euo pipefail
+          npm pack "gsap@${LATEST}" --pack-destination "$RUNNER_TEMP"
+          tgz="$RUNNER_TEMP/gsap-${LATEST}.tgz"
+          tar -xzf "$tgz" -C "$RUNNER_TEMP" package/dist/gsap.min.js
+          extracted="$RUNNER_TEMP/package/dist/gsap.min.js"
+          # The license banner must be present in the extracted file before
+          # anything is replaced; a stripped file is never vendored in its
+          # place — fail loudly instead.
+          if ! grep -q "GreenSock" "$extracted"; then
+            echo "license banner missing from the extracted gsap.min.js - refusing to vendor it" >&2
+            exit 1
+          fi
+          mv "$extracted" docs/assets/js/vendor/gsap.min.js
+          rm -rf "$RUNNER_TEMP/package"
+          rm -f "$tgz"
+
+      - name: Update the GSAP version note in the design system
+        if: steps.compare.outputs.update == 'true'
+        env:
+          CURRENT: ${{ steps.vendored.outputs.version }}
+          LATEST: ${{ steps.latest.outputs.version }}
+        run: |
+          set -euo pipefail
+          needle="gsap@${CURRENT}"
+          count="$(grep -o "$needle" docs/design-system.md | wc -l)"
+          if [ "$count" -ne 1 ]; then
+            echo "expected exactly one '${needle}' in docs/design-system.md, found ${count} - not touching it" >&2
+            exit 1
+          fi
+          sed -i "s/${needle}/gsap@${LATEST}/" docs/design-system.md
+          grep -q "gsap@${LATEST}" docs/design-system.md
+
+      - name: Open a PR proposing the vendored bump
+        if: steps.compare.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CURRENT: ${{ steps.vendored.outputs.version }}
+          LATEST: ${{ steps.latest.outputs.version }}
+        run: |
+          set -euo pipefail
+          branch="bundle/gsap-${LATEST}"
+          git checkout -b "$branch"
+          git add docs/assets/js/vendor/gsap.min.js docs/design-system.md
+          git -c user.name="mirage-bot" -c user.email="namandhakad712+mirage@users.noreply.github.com" \
+            commit -m "bundle: vendored GSAP ${CURRENT} -> ${LATEST}"
+          if ! gh pr list --head "$branch" --json number --jq 'length' | grep -q '^0$'; then
+            echo "PR already open for ${branch} - not creating a duplicate"
+            exit 0
+          fi
+          # Push the proposal branch only (never main) so the PR has a head ref.
+          git push origin "$branch"
+          gh pr create --base main \
+            --title "bundle: vendored GSAP ${CURRENT} -> ${LATEST}" \
+            --body "$(cat <<BODY
+          Automated vendored-bundle bump: GSAP ${CURRENT} -> ${LATEST}.
+
+          What changed:
+          - docs/assets/js/vendor/gsap.min.js replaced with the unmodified dist file from the official npm tarball (the license banner was verified present before replacing anything)
+          - the gsap@ version note in docs/design-system.md updated to match
+
+          Why vendored, not a CDN: the docs site loads nothing from any CDN; GSAP ships in-repo so the site stays self-contained, reproducible and reviewable. This workflow queries the npm registry from CI only — the file itself stays vendored.
+
+          This PR is a proposal: CI must stay green before merge, and a human merges it. Nothing is ever pushed straight to main.
+          BODY
+          )"
