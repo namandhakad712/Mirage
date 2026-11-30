@@ -89,7 +89,7 @@ fail-open by design.
 | `internal/enforce` | The gatekeeper: kill switch and per-verdict budgets (I5, I9). |
 | `internal/events` | The bounded queue with drop policies and a drop counter (I3). |
 | `internal/store` | SQLite (WAL) and in-memory stores; versioned schema. |
-| `internal/connectors` | Denyfile, webhook, CrowdSec LAPI, Cloudflare — one retry envelope. |
+| `internal/connectors` | Denyfile, webhook, CrowdSec LAPI, Cloudflare, the LLM analyst — one retry envelope. |
 | `packages/mirage-worker` | The TypeScript port: same engine and vectors, zero runtime dependencies, per-isolate state, fail-open handler. |
 
 ## Two implementations, one spec

@@ -339,7 +339,7 @@ fail-open by design.
 | `internal/enforce` | The gatekeeper: kill switch and per-verdict budgets (I5, I9). |
 | `internal/events` | The bounded queue with drop policies and a drop counter (I3). |
 | `internal/store` | SQLite (WAL) and in-memory stores; versioned schema. |
-| `internal/connectors` | Denyfile, webhook, CrowdSec LAPI, Cloudflare — one retry envelope. |
+| `internal/connectors` | Denyfile, webhook, CrowdSec LAPI, Cloudflare, the LLM analyst — one retry envelope. |
 | `packages/mirage-worker` | The TypeScript port: same engine and vectors, zero runtime dependencies, per-isolate state, fail-open handler. |
 
 ## Two implementations, one spec
@@ -767,6 +767,299 @@ rule as this documentation: it says "watching", not "protected", unless
 protect is actually on.
 
 ==============================================================================
+# Providers — the LLM analyst
+
+> connectors.llm: after a ban, an OpenAI-compatible chat-completions call writes a short operator summary. Post-decision, fail-open, key in the env.
+Source: guide/providers.md — https://namandhakad712.github.io/Mirage/guide/providers.html
+
+Mirage's verdicts are computed by a deterministic engine that never calls
+out to anything (I3). The LLM analyst — `connectors.llm`, the fifth
+connector, new in v0.4.0 — exists for the operator on duty, not for the
+decision path: after a ban is applied or revoked, Mirage POSTs a compact
+enforcement event (JSON) to an OpenAI-compatible `/chat/completions`
+endpoint and logs the model's short summary next to the enforcement
+record. You come back from a page and read what happened in plain language.
+
+## What it is — and what it is not
+
+**It is post-decision and explain-only.** The deterministic SIGNALS engine
+decides every verdict alone, from an in-memory snapshot, under a hard
+deadline. The analyst receives a copy of the enforcement event *after*
+the gatekeeper has applied or revoked a ban, and writes a few sentences
+about it.
+
+**It is not in the request path (I3).** No request waits on an LLM. No
+network call, disk wait or LLM call happens while handling a request —
+that invariant governs the analyst like everything else.
+
+**It never influences a verdict and never blocks.** A wrong or bizarre
+summary is a wrong line of text in a log — it cannot ban, unban, throttle
+or change a score.
+
+**It fails open like every connector.** Any provider failure — timeout,
+missing key, 4xx, 5xx, malformed response — is logged and dropped. A dead
+analyst costs you a summary line; traffic and enforcement are untouched.
+
+## The configuration block
+
+All five keys, exactly as the loader enforces them:
+
+| Key | Type | Default | Bound / validation |
+| --- | --- | --- | --- |
+| `connectors.llm.provider` | string | `""` (disabled) | Required when the block is set; one of `openai`, `anthropic`, `gemini`, `groq`, `mistral`, `openrouter`, `ollama`, `custom` |
+| `connectors.llm.base_url` | string | `""` | Override of the provider default; required for `custom`; must be an http(s) URL |
+| `connectors.llm.api_key_env` | string | `""` | NAME of the environment variable holding the key — never a key value (I11); required for the six hosted providers, optional for `ollama` and `custom` |
+| `connectors.llm.model` | string | `""` | Required, non-empty — an explicit choice; there is no silent default model |
+| `connectors.llm.timeout_ms` | int | `8000` | 1000..30000 |
+
+The `model` key being required is deliberate: which model summarizes your
+enforcement events is a decision you should make out loud, not a default
+that ships silently. The key handling follows I11 — the config file carries
+only the *name* of the environment variable; the value is resolved at call
+time and never stored or logged.
+
+## One connector, every provider
+
+All of the supported providers expose the same wire format — the
+OpenAI-compatible chat-completions surface — which is why one connector
+covers them all. Setting `provider` picks the default base URL; setting
+`base_url` overrides it.
+
+| Provider | Default base URL |
+| --- | --- |
+| `openai` | `https://api.openai.com/v1` |
+| `anthropic` | `https://api.anthropic.com/v1` |
+| `gemini` | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `groq` | `https://api.groq.com/openai/v1` |
+| `mistral` | `https://api.mistral.ai/v1` |
+| `openrouter` | `https://openrouter.ai/api/v1` |
+| `ollama` | `http://127.0.0.1:11434/v1` (loopback — local) |
+| `custom` | your `base_url` |
+
+The exact HTTP surface — headers, body shape, retry envelope, response
+handling — is documented in [vendor
+notes]({{ site.baseurl }}/vendor-notes.html), beside the other connectors.
+
+## A complete example
+
+In the voice of `mirage.example.yaml`:
+
+```yaml
+connectors:
+  llm:
+    # The analyst provider — picks the default base URL and the key
+    # rules. One of: openai, anthropic, gemini, groq, mistral,
+    # openrouter, ollama, custom. Required when the block is set.
+    provider: "groq"
+
+    # Override of the provider's default base URL. Default: "" (use the
+    # provider default). Required when provider is "custom"; must be
+    # an http(s) URL.
+    base_url: ""
+
+    # NAME of the environment variable holding the API key (I11 — never
+    # the key itself in this file). Required for the six hosted
+    # providers; optional for "ollama" (no key) and "custom".
+    api_key_env: "MIRAGE_LLM_API_KEY"
+
+    # The model that writes the summaries. Required, non-empty — an
+    # explicit choice. One suggestion: any OpenAI-compatible model works.
+    model: "llama-3.1-8b-instant"
+
+    # Per-call timeout in milliseconds. Default: 8000. Bound: 1000..30000.
+    timeout_ms: 8000
+```
+
+And the key, exported in the shell that runs `mirage serve` — never in
+`mirage.yaml`:
+
+```bash
+export MIRAGE_LLM_API_KEY=...
+```
+
+## The providers
+
+Where to create a key, and one starter model each. The model suggestions
+are exactly that — **one suggestion; any OpenAI-compatible model works**
+— pick whatever your account has access to.
+
+### OpenAI
+
+Create a key at <https://platform.openai.com/api-keys>; pricing at
+<https://platform.openai.com/docs/pricing>. One suggestion:
+`gpt-4o-mini`.
+
+```yaml
+connectors:
+  llm:
+    provider: "openai"
+    api_key_env: "MIRAGE_LLM_API_KEY"
+    model: "gpt-4o-mini"
+```
+
+### Anthropic
+
+Create a key at <https://console.anthropic.com/settings/keys>; pricing at
+<https://www.anthropic.com/pricing>. One suggestion:
+`claude-3-5-haiku-latest`.
+
+```yaml
+connectors:
+  llm:
+    provider: "anthropic"
+    api_key_env: "MIRAGE_LLM_API_KEY"
+    model: "claude-3-5-haiku-latest"
+```
+
+### Google Gemini
+
+Create a key in Google AI Studio at <https://aistudio.google.com/apikey>;
+pricing at <https://ai.google.dev/gemini-api/docs/pricing>. One
+suggestion: `gemini-2.0-flash`.
+
+```yaml
+connectors:
+  llm:
+    provider: "gemini"
+    api_key_env: "MIRAGE_LLM_API_KEY"
+    model: "gemini-2.0-flash"
+```
+
+### Groq
+
+Create a key at <https://console.groq.com/keys>; pricing at
+<https://groq.com/pricing/>. One suggestion: `llama-3.1-8b-instant`.
+
+```yaml
+connectors:
+  llm:
+    provider: "groq"
+    api_key_env: "MIRAGE_LLM_API_KEY"
+    model: "llama-3.1-8b-instant"
+```
+
+### Mistral
+
+Create a key on La Plateforme at
+<https://console.mistral.ai/api-keys>; pricing at
+<https://mistral.ai/pricing>. One suggestion: `mistral-small-latest`.
+
+```yaml
+connectors:
+  llm:
+    provider: "mistral"
+    api_key_env: "MIRAGE_LLM_API_KEY"
+    model: "mistral-small-latest"
+```
+
+### OpenRouter
+
+OpenRouter fronts many providers behind one OpenAI-compatible API. Create
+a key at <https://openrouter.ai/settings/keys>; pricing at
+<https://openrouter.ai/pricing>. One suggestion (a `:free`-tagged open
+model): `meta-llama/llama-3.1-8b-instruct:free`.
+
+```yaml
+connectors:
+  llm:
+    provider: "openrouter"
+    api_key_env: "MIRAGE_LLM_API_KEY"
+    model: "meta-llama/llama-3.1-8b-instruct:free"
+```
+
+### Ollama
+
+Run models locally: install from <https://ollama.com>, `ollama pull` a
+model, and point the analyst at the loopback. No key, no account, no
+network egress. One suggestion: `llama3.2`.
+
+```yaml
+connectors:
+  llm:
+    provider: "ollama"
+    model: "llama3.2"
+```
+
+### Custom endpoints
+
+Anything that speaks the OpenAI-compatible chat-completions surface — a
+self-hosted gateway, a proxy, an internal deployment — with `base_url`
+required and a key variable only if your endpoint wants one.
+
+```yaml
+connectors:
+  llm:
+    provider: "custom"
+    base_url: "https://llm-gateway.internal.example.com/v1"
+    api_key_env: "MIRAGE_LLM_API_KEY"
+    model: "your-model"
+```
+
+## The free paths
+
+Free tiers change, limits change, and "free" can mean rate limits or data
+retention you did not expect — treat this section as a map, not a
+contract, and check each provider's pricing page (linked above) before
+relying on it. As of late 2026:
+
+- **Groq** — a free tier with fast open models; generous enough that a
+  summary-per-ban workload sits comfortably inside it for most sites.
+- **Google AI Studio / Gemini API** — a free tier for the Gemini models;
+  the same key you might already use for other tooling.
+- **Mistral La Plateforme** — a free tier; account verification is
+  required before the API key works.
+- **OpenRouter** — many models are tagged `:free`; the tag, not the
+  model, is what to look for.
+- **Ollama** — local, so free in the way software on your own machine is
+  free: no key, no account, no egress, loopback only.
+
+Mirage works with all of them for one plain reason: the wire format is the
+OpenAI-compatible chat-completions surface they all expose, and the
+connector speaks only that.
+
+## Trying it
+
+1. **Validate the config:** `mirage doctor --config mirage.yaml` (see the
+   [CLI reference]({{ site.baseurl }}/reference/cli.html)). When the `llm`
+   block is set, doctor's `llm` check reports the provider, the model and
+   whether the named environment variable is present. A missing key is a
+   **warning**, not a failure — the analyst is post-decision and
+   fail-open, so an unset variable degrades to "no summaries", never to
+   "serve refuses to boot".
+2. **Earn a ban.** The analyst fires on enforcement, not on verdicts:
+   climb the [mode ladder]({{ site.baseurl }}/guide/modes.html) to an
+   armed `protect` config (mode `protect` plus
+   `enforcement.enabled: true`), send the demo attack traffic from a
+   second machine the way [getting
+   started]({{ site.baseurl }}/guide/getting-started.html) shows, and let
+   a session trip a high-confidence signal — a honeytoken replayed from a
+   served decoy is the surest ban (worked example W4 in the [signal
+   spec]({{ site.baseurl }}/spec/SIGNALS.html)).
+3. **Read the summary.** When the ban applies, the analyst posts the
+   enforcement event and logs the model's short summary in the `serve`
+   log at INFO level, alongside the enforcement record it explains. The
+   [operations runbook]({{ site.baseurl }}/guide/operations.html) covers
+   where enforcement output lives.
+
+## Security notes
+
+- **Prompt data leaves your host.** The event the model summarizes is
+  built from the enforcement record, which includes sanitized
+  attacker-derived strings (I7 escaping applies). Pick a provider you
+  trust and review its data-retention terms — **free tiers may retain or
+  train on prompt data.**
+- **Scope the key minimally.** A chat-completions key for one project,
+  not an account-wide master key; the analyst needs one endpoint.
+- **Ollama keeps everything on-host** — loopback, no egress, no key. When
+  the retention question matters, that is the answer.
+- **The key lives only in an environment variable (I11).** `mirage.yaml`
+  carries the variable's *name*; the value never appears in the config
+  file, in logs, or in error messages.
+- **No amount of provider cleverness changes a verdict.** The analyst
+  reads and explains; the deterministic engine decides. That split is the
+  invariant (I3), not a preference.
+
+==============================================================================
 # Tooling
 
 > Every quality gate and lab in the Mirage repo: the Makefile targets, the golden-vector generator, the fault-injection matrix and the docs-site gates.
@@ -911,6 +1204,7 @@ local-enforcement deployment.
 | `webhook` | You want bans in your own automation. | POSTs JSON signed with hex HMAC-SHA256 in `X-Mirage-Signature`; verify before acting. |
 | `crowdsec` | You already run CrowdSec. | Pushes to the local LAPI as alerts with one decision, origin `mirage`. |
 | `cloudflare` | Your zone is on Cloudflare. | Zone IP access rules, `mirage: `-prefixed for ownership; anything un-prefixed is never touched. |
+| `llm` | You want each enforcement event explained while you are on duty. | POSTs the event to an OpenAI-compatible chat endpoint and logs the model's short summary — post-decision, never in the request path, never a verdict input (see [providers]({{ site.baseurl }}/guide/providers.html)). |
 
 No connector credential lives in the config file (I11): each block carries
 only the NAME of an environment variable (`api_key_env`, `api_token_env`,
@@ -1386,6 +1680,14 @@ lives in this file (I11): each block carries only the NAME of an
 environment variable holding the secret; the value is resolved at call
 time and never stored on the Config.
 
+The `llm` block is the odd one out on purpose: it is the only connector
+that makes an outbound call for explanation rather than enforcement —
+after a ban is applied or revoked it POSTs the enforcement event to an
+OpenAI-compatible chat endpoint and logs the model's short summary. It is
+never in the request path (I3), never a verdict input, and fail-open —
+see [providers]({{ site.baseurl }}/guide/providers.html) for the provider
+base URLs and the free paths.
+
 | Key | Type | Default | Controls | Why |
 | --- | --- | --- | --- | --- |
 | `connectors.crowdsec.lapi_url` | string | `""` (disabled) | Local CrowdSec LAPI URL (e.g. `http://127.0.0.1:8081`) | Bans pushed as alerts with a single decision, origin `mirage` |
@@ -1396,6 +1698,11 @@ time and never stored on the Config.
 | `connectors.webhook.url` | string | `""` (disabled) | Receiver URL for signed ban/unban notices | Body is JSON; signature is hex HMAC-SHA256 in `X-Mirage-Signature` |
 | `connectors.webhook.secret_env` | string | `""` | Environment variable holding the HMAC signing secret | Both webhook keys are required together |
 | `connectors.denyfile.path` | string | `""` (disabled) | Path of the nginx/Apache-compatible deny map | Atomic rewrites (temp file, fsync, rename), one line per address, sorted, `# managed by mirage` header |
+| `connectors.llm.provider` | string | `""` (disabled) | One of `openai`, `anthropic`, `gemini`, `groq`, `mistral`, `openrouter`, `ollama`, `custom` — required when the block is set; picks the default base URL | The analyst is a connector, not an engine: opt-in like the rest (I9) |
+| `connectors.llm.base_url` | string | `""` | Override of the provider default base URL; required for `custom`; must be an http(s) URL | Self-hosted gateways and proxies without their own provider entry |
+| `connectors.llm.api_key_env` | string | `""` | NAME of the environment variable holding the API key — required for the six hosted providers, optional for `ollama` and `custom` | I11: the key is a variable name in this file, never a key value; `ollama` needs no key at all |
+| `connectors.llm.model` | string | `""` | Non-empty model name, required when the block is set | An explicit choice — there is no silent default model deciding what summarizes your enforcement |
+| `connectors.llm.timeout_ms` | int | `8000` | 1000..30000 | Per-call timeout for the analyst's own request; a slow provider delays nothing but its own summary |
 
 ## Loading rules worth remembering
 
@@ -1416,13 +1723,14 @@ how to choose between these values; this page only states what they are.
 ==============================================================================
 # CLI Reference
 
-> The mirage CLI: serve, doctor, init, posture, replay and version, with flags, exit codes and the --json output shapes.
+> The mirage CLI: serve, doctor, init, posture, replay, upgrade and version, with flags, exit codes and the --json output shapes.
 Source: reference/cli.md — https://namandhakad712.github.io/Mirage/reference/cli.html
 
-The `mirage` binary has six subcommands. `--config FILE` names the site
+The `mirage` binary has seven subcommands. `--config FILE` names the site
 config on every subcommand that takes one — required on `serve`, `doctor`,
 `posture` and `replay` (no default), and the file to write on `init`
-(default `mirage.yaml`); `version` takes no flags. Exit codes are
+(default `mirage.yaml`); `version` and `upgrade` take no config flag.
+Exit codes are
 uniform: **0** success, **1** failure or mismatch (the same convention
 as the repo's quality gates, so scripts can trust a single check), and
 **2** usage — an unknown flag or a leftover positional argument, printed
@@ -1466,7 +1774,7 @@ machine form. Shape:
 {
   "ok": true,
   "mode": "look",
-  "spec_version": "1.1.0",
+  "spec_version": "1.1.1",
   "checks": [
     {"name": "config", "ok": true, "detail": "strict load"},
     {"name": "engine data files", "ok": true, "detail": "loaded"},
@@ -1485,6 +1793,13 @@ illustrative. The shape is exact: `ok`, `mode`, `spec_version`, and
 `ok` is true only when every check passed; the process exits 0 on ok, 1
 otherwise. (The JSON block above shows the shape of the envelope — field
 values are illustrative.)
+
+When `connectors.llm` is configured, `doctor` adds an `llm` check that
+reports the provider, the model and whether the named environment
+variable is present. A missing key is a **warning**, not a failure — the
+analyst is post-decision and fail-open, so an unset variable degrades to
+"no summaries", never to a failed check (see
+[providers]({{ site.baseurl }}/guide/providers.html)).
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
@@ -1552,6 +1867,30 @@ against the executable contract before deploying.
 | `--vectors PATH` | `spec/golden-vectors/vectors.json` | Golden vector file to replay |
 | `--json` | `false` | Emit machine-readable JSON instead of the per-case lines |
 
+## mirage upgrade
+
+```bash
+mirage upgrade
+mirage upgrade --dry-run
+```
+
+Self-update: fetches the latest GitHub release binary for the running
+platform, SHA-256-verifies it against the release's
+`checksums-sha256.txt`, and atomically replaces the running executable
+(download to a temporary file, verify, rename into place — a failed step
+never damages the installed binary). Exit **0** whether the binary was
+already up to date or was upgraded; exit **1** on any failure — network
+error, checksum mismatch, unwritable path. Release builds only: a dev
+build (one whose `mirage version` reports `dev`) refuses, because a
+development binary has no release channel to compare against.
+`MIRAGE_UPGRADE_BASE` overrides the release download base — for testing
+against a local mirror; a `GITHUB_TOKEN`, when set, is forwarded with
+API requests (rate limits).
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--dry-run` | `false` | Report what would be fetched and verified, and exit, without replacing anything |
+
 ## mirage version
 
 ```bash
@@ -1559,23 +1898,197 @@ mirage version
 ```
 
 Prints the build version; it accepts no flags. The decision protocol the
-build speaks is version `1` and the signal spec is `1.1.0` — the same
+build speaks is version `1` and the signal spec is `1.1.1` — the same
 versions carried in every Decision, so a deployed binary can be matched
 to its spec revision.
 
 ## Notes for scripting
 
 - `--json` exists on `doctor`, `posture` and `replay` only; `serve` logs,
-  `init` writes a file, `version` prints one line.
+  `init` writes a file, `version` and `upgrade` print their result.
 - `--config` is required on `serve`, `doctor`, `posture` and `replay`;
   on `init` it selects the file to write (default `mirage.yaml`);
-  `version` accepts none.
+  `version` accepts none, and `upgrade` takes only `--dry-run`.
 - An unknown flag or subcommand is a usage error (exit 2, printed with
   the usage text), matching the fail-closed-at-boot discipline of the
   config loader.
 - Machine consumers should read the [agent
   page]({{ site.baseurl }}/agent/) for the full machine-readable
   surface.
+
+==============================================================================
+# Decision Models
+
+> SIGNALS v1.1.1: one deterministic decision model — eleven fixed signals, the verdict ladder, session semantics, and the parity gates across four implementations.
+Source: reference/decision-models.md — https://namandhakad712.github.io/Mirage/reference/decision-models.html
+
+"Is Mirage ready for decision models?" — yes, in the exact sense that
+exactly one exists, and it is fully specified, implemented, and gated:
+**SIGNALS v1.1.1**, a deterministic scoring model with eleven fixed
+signals. Three production implementations run it (the Go core, the
+TypeScript Worker port, the Python package), plus an in-browser
+[playground]({{ site.baseurl }}/playground.html) built for teaching it —
+all four held to identical decisions on the shared golden vectors, the
+three engines also on a seeded fuzz corpus, CI-enforced on every push.
+There is no second model, no learned model, and no model tuning: one
+spec, one set of numbers.
+
+## The eleven signals
+
+Weights, classes and reason codes are fixed in
+[spec/SIGNALS.md]({{ site.baseurl }}/spec/SIGNALS.html) (v1.1.1,
+normative). `high` classes can escalate; `medium` classes alone can
+never ban (I5). Evaluation order is the table order 1→11; a signal later
+in the order may read, but never change, the outcome of an earlier one.
+
+| # | Signal | Weight | Class | Reason | Fires when |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `scanner_path` | 25 | high | SIG-101 | Normalized path matches `data/scanner-paths.txt`, or a dot-segment escape fired |
+| 2 | `decoy_hit` | 30 | high | SIG-102 | Normalized path matches a decoy catalog entry; **suppressed** when `scanner_path` fired the same request (a scanner-list hit already explains it) |
+| 3 | `decoy_lead_follow` | 40 | high | SIG-103 | Path matches a lead that exists only inside a decoy served earlier to this session |
+| 4 | `honeytoken_use` | 50 | high | SIG-104 | Credential material visible in the request matches a honeytoken minted for a decoy served to this session |
+| 5 | `path_enumeration` | 25 | high | SIG-105 | ≥ 8 distinct unknown paths in the trailing 60 s window |
+| 6 | `ua_suspicious` | 15 | medium | SIG-106 | User-Agent matches `data/ua-suspicious.txt` (case-insensitive substring) |
+| 7 | `ua_rotation` | 20 | medium | SIG-107 | ≥ 4 distinct non-empty user agents in the trailing 300 s **and** a signal from 1–5 fired this same request (gated) |
+| 8 | `no_cookie_persistence` | 15 | medium | SIG-108 | Request count ≥ 5, no Cookie header ever in the session, cumulative score was 0 before, and no signal fired earlier in this request (gated) |
+| 9 | `headers_sparse` | 10 | medium | SIG-109 | `header_count < 4` |
+| 10 | `ua_missing` | 10 | medium | SIG-110 | User-Agent absent or empty |
+| 11 | `tooling_curl` | 15 | medium | SIG-111 | User-Agent matches `curl/` **and** a signal from 1–5 fired this same request, earlier in evaluation order (gated) |
+
+The gating rules exist to kill the classic false positives: a `curl/`
+health probe, a privacy tool rotating user agents, and a cookie-less
+client are each innocent alone, and the gates hold them under the tag
+threshold unless corroborating evidence fires in the same request.
+
+## The verdict ladder
+
+Rungs, lowest to highest: `observe` < `tag` < `decoy_route` <
+`throttle` < `ban`. Let `request_score` be the sum of the weights that
+fired this request, `request_class` the highest class among them,
+`cum_before` the session cumulative score before this request, and
+`path_protected` whether the normalized path is a protected route (I4).
+
+| Rung | Condition |
+| --- | --- |
+| `tag` | `request_score ≥ 15` OR `cum_before ≥ 25` |
+| `decoy_route` | `request_score ≥ 25` AND `request_class = high` AND the path is decoyable (a decoy entry, not protected) |
+| `throttle` | `request_score ≥ 40` |
+| `ban` | `honeytoken_use` fired, OR (`decoy_lead_follow` fired AND the path is not protected), OR (`request_score ≥ 60` AND `request_class = high`) |
+
+The verdict is the highest rung whose condition holds. Two rules sit on
+top of the ladder:
+
+- **The protected-route cap (I4):** on a protected path the verdict is
+  capped at `tag`, with one exception — `honeytoken_use` survives the cap
+  and produces `ban` (a leaked fake credential in use is near-certain
+  evidence regardless of route).
+- **History can tag, never escalate:** the rung uses only the request's
+  own score and class. A clean-looking request in a dirty session can
+  tag (via `cum_before ≥ 25`) but can never throttle or ban on history
+  alone.
+
+Ban parameters: a single address, TTL 30 minutes, reason code = the
+highest-weight signal of the request — always reversible (I5, I15).
+Renewal: a request from an address holding an unexpired ban renews it —
+verdict `ban`, the ORIGINAL reason code, the remaining TTL, no signals,
+no rescore. A banned address must not earn its way out with
+clean-looking requests; flipping the kill switch disarms renewal on the
+next decision (I9).
+
+## The session model
+
+- **Session key** = the first 32 hex characters of `sha256(client_ip)`.
+- **Expiry:** after 30 idle minutes, state resets before scoring — a new
+  session epoch, cumulative score 0.
+- **Windows:** `ua_seen` keeps only the trailing 300 s, `unknown_paths`
+  only the trailing 60 s, pruned after every request.
+- **Recorded score:** the event records the cumulative score *after* the
+  request; the verdict rung reads only the request's own score and class.
+
+## Why deterministic by design
+
+A deterministic model is an auditable one: every verdict can be replayed
+from the spec and the event record, by anyone, in any of the four
+implementations, with the same arithmetic — that is what the golden
+vectors are. The claims policy bans "AI-powered defense" phrasing for a
+reason: Mirage is rule-based on purpose. Determinism is also what makes
+I3 possible — no network call, disk wait or LLM call while handling a
+request — so no verdict ever waits on anything. The [LLM
+analyst]({{ site.baseurl }}/guide/providers.html) sits strictly
+post-decision: it reads an enforcement event and explains it; it never
+scores, never gates, never blocks.
+
+## The parity story
+
+Four implementations run this one model:
+
+| Implementation | Runs where | Vector gate |
+| --- | --- | --- |
+| Go core (`internal/detect`) | the `mirage` CLI, transparent proxy | `internal/detect` and `internal/service` suites replay all cases |
+| TypeScript port (`packages/mirage-worker`) | Cloudflare Worker, npm engine library | `engine.vectors.test.ts` replays all cases |
+| Python port (`packages/mirage-python`) | `pip install` engine package | `tests/test_vectors.py` replays all cases |
+| Browser playground (`docs/assets/js/simulator.js`) | the [playground page]({{ site.baseurl }}/playground.html) | `tools/check_simulator.mjs` replays all cases through the same module the page loads |
+
+What holds them together, all counted from the repository:
+
+- **Golden vectors:** 27 hand-computed cases, 100 requests
+  (`spec/golden-vectors/vectors.json`, cross-checked by an independent
+  reference engine in `tools/gen_vectors.py`; the arithmetic for every
+  case is written out in the [hand-computed
+  record]({{ site.baseurl }}/spec/golden-vectors/HAND-COMPUTED.html)).
+  CI's `go` job (race tests plus the generator cross-check), `worker` job
+  (`npm test`) and `simulator` job (the playground parity harness) replay
+  them; the Python package ships the same replay suite in its own tests.
+- **Fuzz agreement:** 720 seeded random requests per run (120 sessions ×
+  6 requests), run over four seeds in CI's `fuzz` job (`make fuzz`),
+  answered identically by the Go, TypeScript and Python engines —
+  verdict, cumulative score, fired-signal list in evaluation order, and
+  reason code must all match.
+- **Playground parity:** CI's `simulator` job replays every vector case
+  through the same engine module the browser page loads, so the page
+  cannot drift from the spec it teaches.
+
+Any divergence among implementations is a spec bug by definition: three
+runtimes wrote the same behavior only if the behavior is actually
+specified.
+
+## What is deliberately not in the model
+
+- **No machine learning.** No training, no learned weights, no model
+  updates from your traffic. Weights and thresholds are numbers in a
+  versioned spec.
+- **No per-site tuning.** One spec, one set of thresholds, four
+  implementations — a Mirage verdict means the same thing on every
+  install, which is what makes shared analysis and the vectors possible.
+- **No timing or TLS-fingerprint signals yet.** v1.1.1 scores
+  request-shape signals only; JA3/JA4 mismatch and machine-regular timing
+  are planned additions, not present claims
+  ([known limits]({{ site.baseurl }}/known-limits.html)).
+- **Rule-based means rule-gapped.** Deterministic also means no
+  imagination: novel reconnaissance patterns need new rules, and a
+  patient attacker who stays under every threshold is tagged, not
+  caught. The honest boundary list is
+  [known limits]({{ site.baseurl }}/known-limits.html).
+
+## The readiness checklist
+
+Every number below was counted from the repository, not estimated:
+
+- Signal spec **SIGNALS v1.1.1**, adapter protocol v1 — carried in every
+  decision and every `mirage version`.
+- **11** signals, fixed weights and classes, three gated.
+- **27** hand-computed golden vector cases, **100** requests.
+- **720** seeded fuzz requests per run, over **4** seeds in CI
+  (2,880 request comparisons across the three engines).
+- **4** CI jobs gate the model: `go` (race tests + vector
+  cross-check), `worker` (vectors in TypeScript), `simulator`
+  (playground parity), `fuzz` (three-engine agreement).
+- **4** implementations held to identical decisions: Go, TypeScript,
+  Python, browser.
+
+If you came here to ask "should I put an ML model in front of Mirage":
+the answer the architecture gives is no — put it *beside* Mirage, read
+the events, and leave the verdicts deterministic and replayable.
 
 ==============================================================================
 # Signal Specification
@@ -2859,8 +3372,8 @@ restart: the config is read once at boot, never watched.
 - [nginx.md]({{ site.baseurl }}/deploy/nginx.html) — transparent-proxy integration, the deny map.
 - [cloudflare-worker.md]({{ site.baseurl }}/deploy/cloudflare-worker.html) — the edge deployment.
 - [reference/cli.md]({{ site.baseurl }}/reference/cli.html) — every subcommand, flag and exit code.
-- [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — CrowdSec, Cloudflare and the webhook
-  receiver contract.
+- [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — CrowdSec, Cloudflare, the webhook
+  receiver and the LLM analyst contracts.
 - [SECURITY.md](https://github.com/namandhakad712/Mirage/blob/main/SECURITY.md) — how to report a vulnerability and what
   `mrg_` honeytokens are.
 
@@ -3028,8 +3541,8 @@ topology:
 
 - [quickstart.md]({{ site.baseurl }}/deploy/quickstart.html) — from zero to a verified build and a
   prepared `mirage.yaml`.
-- [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — the CrowdSec, Cloudflare and
-  webhook receiver contracts behind `protect` mode.
+- [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — the CrowdSec, Cloudflare,
+  webhook receiver and LLM analyst contracts behind `protect` mode.
 - [cloudflare-worker.md]({{ site.baseurl }}/deploy/cloudflare-worker.html) — the edge deployment that
   runs today, if you would rather not self-host at all.
 
@@ -3195,7 +3708,7 @@ the full golden-vector corpus shared with the Go implementation.
 
 - [quickstart.md]({{ site.baseurl }}/deploy/quickstart.html) — the full from-zero path.
 - [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — the enforcement side of Mirage
-  (CrowdSec, Cloudflare access rules, webhook receivers), which stays
+  (CrowdSec, Cloudflare access rules, webhook receivers, the LLM analyst), which stays
   with the self-hosted core.
 - `spec/ADAPTER-PROTOCOL.md` — the normative contract the handler
   implements.
@@ -4513,7 +5026,7 @@ requests; every asset it uses is in the tree.
 ==============================================================================
 # Vendor Notes
 
-> The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract and the shared retry envelope.
+> The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract, the LLM analyst call and the shared retry envelope.
 Source: vendor-notes.md — https://namandhakad712.github.io/Mirage/vendor-notes.html
 
 Provider APIs are pinned (design §5): each connector documents the surface
@@ -4701,11 +5214,65 @@ Delivery semantics:
 
 ## The deny map
 
-The fourth connector (`denyfile`) has no vendor: it maintains an
+The deny map connector (`denyfile`) has no vendor: it maintains an
 nginx/Apache-compatible deny map at `connectors.denyfile.path` — one line
 per address, sorted, atomically rewritten, with the expiry carried in a
 comment and Reconcile owning expiry. See
 [deploy/nginx.md]({{ site.baseurl }}/deploy/nginx.html) for the include and reload wiring.
+
+## The LLM analyst
+
+The fifth connector (`llm`, new in v0.4.0) is an explainer, not an
+enforcer: after a ban is applied or revoked, Mirage POSTs a compact
+enforcement event to an OpenAI-compatible chat-completions endpoint and
+logs the model's short summary for the operator on duty. It is never in
+the request path (I3), never contributes to a verdict, and never blocks —
+the deterministic SIGNALS engine decides; the LLM only reads and
+explains. Config: `connectors.llm.provider` (one of `openai`,
+`anthropic`, `gemini`, `groq`, `mistral`, `openrouter`, `ollama`,
+`custom` — required when the block is set), `connectors.llm.model`
+(required, non-empty — an explicit choice; there is no silent default
+model), `connectors.llm.api_key_env` (the NAME of the environment
+variable holding the key, I11 — required for the six hosted providers,
+optional for `ollama` and `custom`), `connectors.llm.base_url` (default
+`""` — override of the provider default; required for `custom`; must be
+http(s)) and `connectors.llm.timeout_ms` (default 8000, bound
+1000..30000). The provider default base URLs and the free paths are on
+[providers]({{ site.baseurl }}/guide/providers.html).
+
+Mirage talks to the chat-completions surface with `Authorization:
+Bearer <key>` resolved from the named environment variable:
+
+| Call | Endpoint | Used by |
+| --- | --- | --- |
+| Summarize a ban or unban | `POST {base}/chat/completions` | `Apply`, `Revoke` |
+
+The request body is JSON with a system and a user message role,
+`temperature: 0` and `max_tokens: 300`. The system prompt is frozen in
+the connector: it asks the model for a short, factual summary of the
+enforcement event for an operator — what was done, the reason code, the
+expiry — and nothing else: no advice, no re-scoring, no new actions.
+The response's first choice message content is logged for the operator,
+length-bounded; a missing or malformed response is dropped.
+
+Semantics worth knowing:
+
+- **Fail-open by construction.** Any provider failure — timeout, 4xx,
+  5xx, malformed body — is logged and dropped. A dead analyst costs a
+  summary line; traffic and enforcement are untouched.
+- **Retries use the shared envelope above**; `timeout_ms` is the
+  analyst's own per-call timeout (default 8000, bound 1000..30000) — a
+  slow provider delays nothing but its own summary.
+- **HealthCheck validates the configuration only** — provider enum,
+  model presence, the key-variable requirements, the http(s) base URL —
+  and deliberately sends no live probe, for the same reason as the
+  webhook receiver: probing a third-party endpoint with a real request
+  is a side effect a health check must never have.
+- **Reconcile is a no-op** — the analyst keeps no provider state to
+  walk; a dropped summary is dropped (fail-open), nothing to heal.
+- **`mirage doctor`** reports the provider, the model and whether the
+  named environment variable is present; a missing key is a warning,
+  not a failure — the analyst is post-decision and fail-open.
 
 ## See also
 
@@ -4715,6 +5282,146 @@ comment and Reconcile owning expiry. See
   rules.
 - `internal/connectors/*.go` — the authoritative source for everything on
   this page; these notes mirror the code.
+
+==============================================================================
+# Provenance — what is original, what is vendored
+
+> The straight answer to 'is Mirage a bundle of other open-source packages?': the full dependency inventory, the one vendored asset, and the counted lines of original code.
+Source: project/provenance.md — https://namandhakad712.github.io/Mirage/project/provenance.html
+
+"Is this project just a bundle of other open-source packages?" — a fair
+question, asked directly, so here is the direct answer: **no.** Mirage is
+one decision engine, specified and implemented in this repository, with a
+deliberately tiny dependency surface. Below is the complete inventory —
+countable from any checkout, as of v0.4.0 — and the counted lines of
+original code. Nothing on this page is an estimate; every number came
+from running the commands in the audit box at the bottom.
+
+## The dependency inventory — all of it
+
+### The Go core: two direct dependencies
+
+From `go.mod`: **2 direct** —
+
+- `gopkg.in/yaml.v3` — config and catalog loading.
+- `modernc.org/sqlite` — the pure-Go SQLite port (no CGO; release
+  binaries build with `CGO_ENABLED=0`).
+
+Plus **10 indirect**, every one pulled in through those two — mostly the
+pure-Go SQLite port's own machinery. `go list -m all` resolves **28
+modules, Mirage itself included**; the modules beyond the two direct ones
+are transitive requirements of the SQLite port and the YAML library, not
+choices Mirage made.
+
+### The npm packages: zero runtime dependencies
+
+Both manifests were read directly. The engine library manifest
+(`package.json`, published as `@mirage-shield/engine`) has **no
+`dependencies` field at all**. The Worker manifest
+(`packages/mirage-worker/package.json`, `@mirage-shield/mirage-worker`)
+lists **`devDependencies` only** — TypeScript, vitest, the Workers type
+definitions, js-yaml and @types/node — which are build-and-test tooling
+that never ship in the published package. Runtime imports: none.
+
+### The Python package: zero runtime dependencies
+
+`packages/mirage-python/pyproject.toml` declares `dependencies = []` —
+the engine is standard library only (`hashlib`) and the rule snapshot is
+embedded as Python literals. (Its `setuptools` build requirement applies
+at build time, not at runtime.)
+
+### The browser playground: zero dependencies
+
+`docs/assets/js/simulator.js` is a plain ES module with no imports; the
+parity harness that pins it to the golden vectors
+(`tools/check_simulator.mjs`) runs on plain Node with no dependencies.
+
+## The one vendored asset
+
+**GSAP 3.13.0** — one file, `docs/assets/js/vendor/gsap.min.js`, the
+unmodified dist build with its license banner intact. It powers the docs
+site's entrance and scroll animations only: it is never loaded from a
+CDN, never used by the engine, the CLI, the Worker, the Python package
+or any docs content, and the site renders completely without it — the
+motion rules in the [design system]({{ site.baseurl }}/design-system.html)
+make animation additive, never gating. It is the only vendored
+third-party file under `docs/assets/`; the `ls` in the audit box proves
+that as quickly as it proves anything.
+
+## What is original — counted lines, rounded
+
+Lines counted with `find` + `wc -l` on this tree, rounded, as of v0.4.0:
+
+| Area | Lines (rounded) | What it is |
+| --- | --- | --- |
+| Go engine — `internal/` + `cmd/` | ≈ 9,000 (≈ 18,000 with tests) | the engine, service, decoys, enforcement, connectors, store, CLI |
+| TypeScript Worker port — `packages/mirage-worker/src` | ≈ 1,400 (+ ≈ 650 tests) | the same engine for the edge, zero runtime deps |
+| Python port — `packages/mirage-python` | ≈ 900 (+ tests) | the same engine as a pip package |
+| Spec suite + golden vectors — `spec/` | ≈ 2,600 | SIGNALS, adapter protocol, decoy catalog spec, 27 hand-computed cases / 100 requests |
+| Decoy catalog — `spec/decoy-catalog/catalog.yaml` | 169 | 3 personas, 6 entries — data, not code |
+| Shared data lists — `data/` | 151 | scanner paths, UA dictionaries, reason texts, reserved hosts, token formats |
+| Docs site + design system — authored markdown + JS/CSS | ≈ 3,600 + ≈ 4,500 | the guide, reference, deploy pages, playground, design system (vendored GSAP and generated mirrors/manifests excluded) |
+| Whitepaper | 9-page PDF | `docs/assets/paper/mirage-whitepaper.pdf`, ~200 KB, vector text |
+| CI, gates and tooling — `tools/`, `Makefile`, `.github/workflows/` | ≈ 3,000 (+ ≈ 1,700-line fault-injection lab in `lab/`) | generators, site gates, fuzz harnesses, release pipelines |
+
+The Worker's committed `dist/` (≈ 1,300 lines) is generated from `src/`
+by a committed build script and CI-verified byte-identical — it exists so
+`npm install github:...` ships built code without a network build, and
+is not counted above as original prose.
+
+## Why so few dependencies
+
+Supply-chain minimization is an explicit design stance, not an accident
+of scope — the [charter]({{ site.baseurl }}/charter.html) and the
+[invariants]({{ site.baseurl }}/invariants.html) treat every dependency
+as attack surface to justify, and Mirage's honest claim is small enough
+not to need wrapping:
+
+- **No runtime framework anywhere.** The Go core is standard library
+  (`net/http`, pure-Go SQLite); the Worker is a raw fetch handler; the
+  Python engine is pure stdlib; the docs site is Jekyll plus one vendored
+  JavaScript file.
+- **Every enforcement connector is opt-in** (I9). An out-of-the-box
+  Mirage makes zero outbound calls; there is nothing bundled in behind
+  your back.
+- **The two Go dependencies earn their place**: without pure-Go SQLite
+  there is no single-file durable store, and without a YAML library
+  there is no annotated config format. Everything else was written here.
+
+## Audit it yourself
+
+Run these from a checkout; none of them need network or a build:
+
+```sh
+go list -m all                        # every module in the build: 28, Mirage included
+go mod graph                          # the full dependency graph, one edge per line
+cd packages/mirage-worker && npm ls   # the dependency tree: dev-only
+ls docs/assets/js/vendor/             # gsap.min.js — the only vendored asset
+grep -rn "[c]dn" docs/                # no matches: nothing loads from a CDN
+```
+
+The bracket in `[c]dn` keeps the command from matching the page you are
+reading; run it without the bracket and the only hit it finds is this
+page itself.
+
+## Why it can look like "a bundle of packages"
+
+Here is the honest explanation of the impression. Mirage is **one engine
+packaged for four runtimes** — a `go install` CLI, an npm engine library,
+a pip package, and a Cloudflare Worker — and from the outside, four
+installable packages from one repository reads exactly like "a bundle of
+other open-source packages." It is not: each package ships the same
+decision engine written in this repository, three times over (Go,
+TypeScript, Python) against one specification, held to identical
+decisions by golden vectors this repository generated. The npm and pip
+packages carry zero runtime dependencies; the Go module carries two; the
+only vendored file animates a documentation page. What is bundled is the
+work — not other people's work.
+
+For what the engine actually decides, see [decision
+models]({{ site.baseurl }}/reference/decision-models.html); for what
+leaves your host when you opt into connectors, see [vendor
+notes]({{ site.baseurl }}/vendor-notes.html).
 
 ==============================================================================
 # Production Design

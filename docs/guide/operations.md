@@ -46,6 +46,7 @@ local-enforcement deployment.
 | `webhook` | You want bans in your own automation. | POSTs JSON signed with hex HMAC-SHA256 in `X-Mirage-Signature`; verify before acting. |
 | `crowdsec` | You already run CrowdSec. | Pushes to the local LAPI as alerts with one decision, origin `mirage`. |
 | `cloudflare` | Your zone is on Cloudflare. | Zone IP access rules, `mirage: `-prefixed for ownership; anything un-prefixed is never touched. |
+| `llm` | You want each enforcement event explained while you are on duty. | POSTs the event to an OpenAI-compatible chat endpoint and logs the model's short summary — post-decision, never in the request path, never a verdict input (see [providers]({{ site.baseurl }}/guide/providers.html)). |
 
 No connector credential lives in the config file (I11): each block carries
 only the NAME of an environment variable (`api_key_env`, `api_token_env`,

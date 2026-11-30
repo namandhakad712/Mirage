@@ -183,7 +183,7 @@ restart: the config is read once at boot, never watched.
 - [nginx.md]({{ site.baseurl }}/deploy/nginx.html) — transparent-proxy integration, the deny map.
 - [cloudflare-worker.md]({{ site.baseurl }}/deploy/cloudflare-worker.html) — the edge deployment.
 - [reference/cli.md]({{ site.baseurl }}/reference/cli.html) — every subcommand, flag and exit code.
-- [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — CrowdSec, Cloudflare and the webhook
-  receiver contract.
+- [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — CrowdSec, Cloudflare, the webhook
+  receiver and the LLM analyst contracts.
 - [SECURITY.md](https://github.com/namandhakad712/Mirage/blob/main/SECURITY.md) — how to report a vulnerability and what
   `mrg_` honeytokens are.

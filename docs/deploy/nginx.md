@@ -163,7 +163,7 @@ topology:
 
 - [quickstart.md]({{ site.baseurl }}/deploy/quickstart.html) — from zero to a verified build and a
   prepared `mirage.yaml`.
-- [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — the CrowdSec, Cloudflare and
-  webhook receiver contracts behind `protect` mode.
+- [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — the CrowdSec, Cloudflare,
+  webhook receiver and LLM analyst contracts behind `protect` mode.
 - [cloudflare-worker.md]({{ site.baseurl }}/deploy/cloudflare-worker.html) — the edge deployment that
   runs today, if you would rather not self-host at all.

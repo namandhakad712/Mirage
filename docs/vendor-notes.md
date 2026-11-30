@@ -1,7 +1,7 @@
 ---
 layout: doc
 title: "Vendor Notes"
-description: "The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract and the shared retry envelope."
+description: "The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract, the LLM analyst call and the shared retry envelope."
 category: project
 order: 7
 ---
@@ -190,11 +190,65 @@ Delivery semantics:
 
 ## The deny map
 
-The fourth connector (`denyfile`) has no vendor: it maintains an
+The deny map connector (`denyfile`) has no vendor: it maintains an
 nginx/Apache-compatible deny map at `connectors.denyfile.path` — one line
 per address, sorted, atomically rewritten, with the expiry carried in a
 comment and Reconcile owning expiry. See
 [deploy/nginx.md]({{ site.baseurl }}/deploy/nginx.html) for the include and reload wiring.
+
+## The LLM analyst
+
+The fifth connector (`llm`, new in v0.4.0) is an explainer, not an
+enforcer: after a ban is applied or revoked, Mirage POSTs a compact
+enforcement event to an OpenAI-compatible chat-completions endpoint and
+logs the model's short summary for the operator on duty. It is never in
+the request path (I3), never contributes to a verdict, and never blocks —
+the deterministic SIGNALS engine decides; the LLM only reads and
+explains. Config: `connectors.llm.provider` (one of `openai`,
+`anthropic`, `gemini`, `groq`, `mistral`, `openrouter`, `ollama`,
+`custom` — required when the block is set), `connectors.llm.model`
+(required, non-empty — an explicit choice; there is no silent default
+model), `connectors.llm.api_key_env` (the NAME of the environment
+variable holding the key, I11 — required for the six hosted providers,
+optional for `ollama` and `custom`), `connectors.llm.base_url` (default
+`""` — override of the provider default; required for `custom`; must be
+http(s)) and `connectors.llm.timeout_ms` (default 8000, bound
+1000..30000). The provider default base URLs and the free paths are on
+[providers]({{ site.baseurl }}/guide/providers.html).
+
+Mirage talks to the chat-completions surface with `Authorization:
+Bearer <key>` resolved from the named environment variable:
+
+| Call | Endpoint | Used by |
+| --- | --- | --- |
+| Summarize a ban or unban | `POST {base}/chat/completions` | `Apply`, `Revoke` |
+
+The request body is JSON with a system and a user message role,
+`temperature: 0` and `max_tokens: 300`. The system prompt is frozen in
+the connector: it asks the model for a short, factual summary of the
+enforcement event for an operator — what was done, the reason code, the
+expiry — and nothing else: no advice, no re-scoring, no new actions.
+The response's first choice message content is logged for the operator,
+length-bounded; a missing or malformed response is dropped.
+
+Semantics worth knowing:
+
+- **Fail-open by construction.** Any provider failure — timeout, 4xx,
+  5xx, malformed body — is logged and dropped. A dead analyst costs a
+  summary line; traffic and enforcement are untouched.
+- **Retries use the shared envelope above**; `timeout_ms` is the
+  analyst's own per-call timeout (default 8000, bound 1000..30000) — a
+  slow provider delays nothing but its own summary.
+- **HealthCheck validates the configuration only** — provider enum,
+  model presence, the key-variable requirements, the http(s) base URL —
+  and deliberately sends no live probe, for the same reason as the
+  webhook receiver: probing a third-party endpoint with a real request
+  is a side effect a health check must never have.
+- **Reconcile is a no-op** — the analyst keeps no provider state to
+  walk; a dropped summary is dropped (fail-open), nothing to heal.
+- **`mirage doctor`** reports the provider, the model and whether the
+  named environment variable is present; a missing key is a warning,
+  not a failure — the analyst is post-decision and fail-open.
 
 ## See also
 
