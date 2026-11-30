@@ -13,6 +13,7 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 - [Verdicts](https://namandhakad712.github.io/Mirage/guide/verdicts.html): The Mirage verdict ladder with exact thresholds, the request-vs-cumulative score arithmetic, the protected-route cap and worked numeric examples.
 - [Decoys](https://namandhakad712.github.io/Mirage/guide/decoys.html): The Mirage decoy catalog: personas, entries, leads and honeytokens, how serving works, render determinism, and writing your own entry.
 - [Modes](https://namandhakad712.github.io/Mirage/guide/modes.html): The three Mirage modes — look, tripwires, protect — as an operational ladder, with the kill switch, the enforcement opt-in and what each mode does.
+- [Providers — the LLM analyst](https://namandhakad712.github.io/Mirage/guide/providers.html): connectors.llm: after a ban, an OpenAI-compatible chat-completions call writes a short operator summary. Post-decision, fail-open, key in the env.
 - [Tooling](https://namandhakad712.github.io/Mirage/guide/tooling.html): Every quality gate and lab in the Mirage repo: the Makefile targets, the golden-vector generator, the fault-injection matrix and the docs-site gates.
 - [Operations](https://namandhakad712.github.io/Mirage/guide/operations.html): The Mirage production runbook: choosing a store, budget tuning, connector selection, dashboard usage, ban renewal and fail-open behavior.
 - [Operator Console](https://namandhakad712.github.io/Mirage/guide/console.html): The token-guarded console embedded in the mirage binary: live decision feed, verdict ladder, sessions, and one-click ban reversal.
@@ -23,7 +24,8 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 
 - [Reference](https://namandhakad712.github.io/Mirage/reference/): The Mirage reference shelf: every configuration key, every CLI subcommand, the shared data files, and the normative specs.
 - [Configuration Reference](https://namandhakad712.github.io/Mirage/reference/config.html): Every key of the Mirage site config with its type, default, validation bound, what it controls, and the invariant behind it.
-- [CLI Reference](https://namandhakad712.github.io/Mirage/reference/cli.html): The mirage CLI: serve, doctor, init, posture, replay and version, with flags, exit codes and the --json output shapes.
+- [CLI Reference](https://namandhakad712.github.io/Mirage/reference/cli.html): The mirage CLI: serve, doctor, init, posture, replay, upgrade and version, with flags, exit codes and the --json output shapes.
+- [Decision Models](https://namandhakad712.github.io/Mirage/reference/decision-models.html): SIGNALS v1.1.1: one deterministic decision model — eleven fixed signals, the verdict ladder, session semantics, and the parity gates across four implementations.
 
 ## Specifications
 
@@ -53,7 +55,8 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 - [Claims Policy](https://namandhakad712.github.io/Mirage/claims-policy.html): What we claim about Mirage, what we refuse to claim, and the evidence required before either.
 - [Known Limits](https://namandhakad712.github.io/Mirage/known-limits.html): Where Mirage does not help — the honest boundary list.
 - [Design System](https://namandhakad712.github.io/Mirage/design-system.html): The docs site's own design language: tokens, themes, type scale, components, motion and the accessibility guarantees every page inherits.
-- [Vendor Notes](https://namandhakad712.github.io/Mirage/vendor-notes.html): The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract and the shared retry envelope.
+- [Vendor Notes](https://namandhakad712.github.io/Mirage/vendor-notes.html): The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract, the LLM analyst call and the shared retry envelope.
+- [Provenance — what is original, what is vendored](https://namandhakad712.github.io/Mirage/project/provenance.html): The straight answer to 'is Mirage a bundle of other open-source packages?': the full dependency inventory, the one vendored asset, and the counted lines of original code.
 - [Production Design](https://namandhakad712.github.io/Mirage/design/MIRAGE-DESIGN.html): The full design document Mirage is built from: architecture, modes, data flow, failure philosophy.
 - [ADR-0001: No Public Decoy Marker](https://namandhakad712.github.io/Mirage/adr/0001-no-public-decoy-marker.html): Decoys and denials must not fingerprint Mirage — the reasoning and the consequences.
 

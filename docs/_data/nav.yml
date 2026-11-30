@@ -26,6 +26,9 @@ sections:
       - title: Modes
         url: /guide/modes.html
         description: "look, tripwires, protect — the operational ladder."
+      - title: Providers
+        url: /guide/providers.html
+        description: "connectors.llm — the LLM analyst: post-decision, fail-open, key in the environment."
       - title: Tooling
         url: /guide/tooling.html
         description: "Every gate, generator and lab in the repository."
@@ -53,7 +56,10 @@ sections:
         description: "Every key with default, bound and rationale."
       - title: CLI
         url: /reference/cli.html
-        description: "mirage serve, doctor, posture, replay, init, version."
+        description: "mirage serve, doctor, posture, replay, upgrade, init, version."
+      - title: Decision Models
+        url: /reference/decision-models.html
+        description: "One deterministic model — SIGNALS v1.1.1, four implementations, counted gates."
 
   - id: spec
     title: Specifications
@@ -123,7 +129,10 @@ sections:
         description: "The docs site's design language: tokens, themes, motion, accessibility."
       - title: Vendor Notes
         url: /vendor-notes.html
-        description: "CrowdSec, Cloudflare and webhook receiver surfaces."
+        description: "CrowdSec, Cloudflare, webhook receiver and LLM analyst surfaces."
+      - title: Provenance
+        url: /project/provenance.html
+        description: "The dependency inventory, the one vendored asset, the counted original code."
       - title: Design
         url: /design/MIRAGE-DESIGN.html
         description: "The full production design document."

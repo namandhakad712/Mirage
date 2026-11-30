@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "CLI Reference"
-description: "The mirage CLI: serve, doctor, init, posture, replay and version, with flags, exit codes and the --json output shapes."
+description: "The mirage CLI: serve, doctor, init, posture, replay, upgrade and version, with flags, exit codes and the --json output shapes."
 category: reference
 order: 3
 ---
 
-The `mirage` binary has six subcommands. `--config FILE` names the site
+The `mirage` binary has seven subcommands. `--config FILE` names the site
 config on every subcommand that takes one — required on `serve`, `doctor`,
 `posture` and `replay` (no default), and the file to write on `init`
-(default `mirage.yaml`); `version` takes no flags. Exit codes are
+(default `mirage.yaml`); `version` and `upgrade` take no config flag.
+Exit codes are
 uniform: **0** success, **1** failure or mismatch (the same convention
 as the repo's quality gates, so scripts can trust a single check), and
 **2** usage — an unknown flag or a leftover positional argument, printed
@@ -53,7 +54,7 @@ machine form. Shape:
 {
   "ok": true,
   "mode": "look",
-  "spec_version": "1.1.0",
+  "spec_version": "1.1.1",
   "checks": [
     {"name": "config", "ok": true, "detail": "strict load"},
     {"name": "engine data files", "ok": true, "detail": "loaded"},
@@ -72,6 +73,13 @@ illustrative. The shape is exact: `ok`, `mode`, `spec_version`, and
 `ok` is true only when every check passed; the process exits 0 on ok, 1
 otherwise. (The JSON block above shows the shape of the envelope — field
 values are illustrative.)
+
+When `connectors.llm` is configured, `doctor` adds an `llm` check that
+reports the provider, the model and whether the named environment
+variable is present. A missing key is a **warning**, not a failure — the
+analyst is post-decision and fail-open, so an unset variable degrades to
+"no summaries", never to a failed check (see
+[providers]({{ site.baseurl }}/guide/providers.html)).
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
@@ -139,6 +147,30 @@ against the executable contract before deploying.
 | `--vectors PATH` | `spec/golden-vectors/vectors.json` | Golden vector file to replay |
 | `--json` | `false` | Emit machine-readable JSON instead of the per-case lines |
 
+## mirage upgrade
+
+```bash
+mirage upgrade
+mirage upgrade --dry-run
+```
+
+Self-update: fetches the latest GitHub release binary for the running
+platform, SHA-256-verifies it against the release's
+`checksums-sha256.txt`, and atomically replaces the running executable
+(download to a temporary file, verify, rename into place — a failed step
+never damages the installed binary). Exit **0** whether the binary was
+already up to date or was upgraded; exit **1** on any failure — network
+error, checksum mismatch, unwritable path. Release builds only: a dev
+build (one whose `mirage version` reports `dev`) refuses, because a
+development binary has no release channel to compare against.
+`MIRAGE_UPGRADE_BASE` overrides the release download base — for testing
+against a local mirror; a `GITHUB_TOKEN`, when set, is forwarded with
+API requests (rate limits).
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--dry-run` | `false` | Report what would be fetched and verified, and exit, without replacing anything |
+
 ## mirage version
 
 ```bash
@@ -146,17 +178,17 @@ mirage version
 ```
 
 Prints the build version; it accepts no flags. The decision protocol the
-build speaks is version `1` and the signal spec is `1.1.0` — the same
+build speaks is version `1` and the signal spec is `1.1.1` — the same
 versions carried in every Decision, so a deployed binary can be matched
 to its spec revision.
 
 ## Notes for scripting
 
 - `--json` exists on `doctor`, `posture` and `replay` only; `serve` logs,
-  `init` writes a file, `version` prints one line.
+  `init` writes a file, `version` and `upgrade` print their result.
 - `--config` is required on `serve`, `doctor`, `posture` and `replay`;
   on `init` it selects the file to write (default `mirage.yaml`);
-  `version` accepts none.
+  `version` accepts none, and `upgrade` takes only `--dry-run`.
 - An unknown flag or subcommand is a usage error (exit 2, printed with
   the usage text), matching the fail-closed-at-boot discipline of the
   config loader.

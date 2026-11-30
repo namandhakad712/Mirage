@@ -77,6 +77,14 @@ lives in this file (I11): each block carries only the NAME of an
 environment variable holding the secret; the value is resolved at call
 time and never stored on the Config.
 
+The `llm` block is the odd one out on purpose: it is the only connector
+that makes an outbound call for explanation rather than enforcement —
+after a ban is applied or revoked it POSTs the enforcement event to an
+OpenAI-compatible chat endpoint and logs the model's short summary. It is
+never in the request path (I3), never a verdict input, and fail-open —
+see [providers]({{ site.baseurl }}/guide/providers.html) for the provider
+base URLs and the free paths.
+
 | Key | Type | Default | Controls | Why |
 | --- | --- | --- | --- | --- |
 | `connectors.crowdsec.lapi_url` | string | `""` (disabled) | Local CrowdSec LAPI URL (e.g. `http://127.0.0.1:8081`) | Bans pushed as alerts with a single decision, origin `mirage` |
@@ -87,6 +95,11 @@ time and never stored on the Config.
 | `connectors.webhook.url` | string | `""` (disabled) | Receiver URL for signed ban/unban notices | Body is JSON; signature is hex HMAC-SHA256 in `X-Mirage-Signature` |
 | `connectors.webhook.secret_env` | string | `""` | Environment variable holding the HMAC signing secret | Both webhook keys are required together |
 | `connectors.denyfile.path` | string | `""` (disabled) | Path of the nginx/Apache-compatible deny map | Atomic rewrites (temp file, fsync, rename), one line per address, sorted, `# managed by mirage` header |
+| `connectors.llm.provider` | string | `""` (disabled) | One of `openai`, `anthropic`, `gemini`, `groq`, `mistral`, `openrouter`, `ollama`, `custom` — required when the block is set; picks the default base URL | The analyst is a connector, not an engine: opt-in like the rest (I9) |
+| `connectors.llm.base_url` | string | `""` | Override of the provider default base URL; required for `custom`; must be an http(s) URL | Self-hosted gateways and proxies without their own provider entry |
+| `connectors.llm.api_key_env` | string | `""` | NAME of the environment variable holding the API key — required for the six hosted providers, optional for `ollama` and `custom` | I11: the key is a variable name in this file, never a key value; `ollama` needs no key at all |
+| `connectors.llm.model` | string | `""` | Non-empty model name, required when the block is set | An explicit choice — there is no silent default model deciding what summarizes your enforcement |
+| `connectors.llm.timeout_ms` | int | `8000` | 1000..30000 | Per-call timeout for the analyst's own request; a slow provider delays nothing but its own summary |
 
 ## Loading rules worth remembering
 

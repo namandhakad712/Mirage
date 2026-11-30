@@ -161,7 +161,7 @@ the full golden-vector corpus shared with the Go implementation.
 
 - [quickstart.md]({{ site.baseurl }}/deploy/quickstart.html) — the full from-zero path.
 - [vendor-notes.md]({{ site.baseurl }}/vendor-notes.html) — the enforcement side of Mirage
-  (CrowdSec, Cloudflare access rules, webhook receivers), which stays
+  (CrowdSec, Cloudflare access rules, webhook receivers, the LLM analyst), which stays
   with the self-hosted core.
 - `spec/ADAPTER-PROTOCOL.md` — the normative contract the handler
   implements.

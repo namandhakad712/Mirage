@@ -55,6 +55,12 @@
           "url": "/Mirage/guide/modes.html"
         },
         {
+          "title": "Providers — the LLM analyst",
+          "description": "connectors.llm: after a ban, an OpenAI-compatible chat-completions call writes a short operator summary. Post-decision, fail-open, key in the env.",
+          "path": "guide/providers.md",
+          "url": "/Mirage/guide/providers.html"
+        },
+        {
           "title": "Tooling",
           "description": "Every quality gate and lab in the Mirage repo: the Makefile targets, the golden-vector generator, the fault-injection matrix and the docs-site gates.",
           "path": "guide/tooling.md",
@@ -104,9 +110,15 @@
         },
         {
           "title": "CLI Reference",
-          "description": "The mirage CLI: serve, doctor, init, posture, replay and version, with flags, exit codes and the --json output shapes.",
+          "description": "The mirage CLI: serve, doctor, init, posture, replay, upgrade and version, with flags, exit codes and the --json output shapes.",
           "path": "reference/cli.md",
           "url": "/Mirage/reference/cli.html"
+        },
+        {
+          "title": "Decision Models",
+          "description": "SIGNALS v1.1.1: one deterministic decision model — eleven fixed signals, the verdict ladder, session semantics, and the parity gates across four implementations.",
+          "path": "reference/decision-models.md",
+          "url": "/Mirage/reference/decision-models.html"
         }
       ]
     },
@@ -236,9 +248,15 @@
         },
         {
           "title": "Vendor Notes",
-          "description": "The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract and the shared retry envelope.",
+          "description": "The pinned CrowdSec LAPI surface, the Cloudflare access-rules API, the webhook receiver contract, the LLM analyst call and the shared retry envelope.",
           "path": "vendor-notes.md",
           "url": "/Mirage/vendor-notes.html"
+        },
+        {
+          "title": "Provenance — what is original, what is vendored",
+          "description": "The straight answer to 'is Mirage a bundle of other open-source packages?': the full dependency inventory, the one vendored asset, and the counted lines of original code.",
+          "path": "project/provenance.md",
+          "url": "/Mirage/project/provenance.html"
         },
         {
           "title": "Production Design",
