@@ -60,12 +60,11 @@ curl -fsSL https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/in
 
 Nothing here touches `PATH` behind your back. The shell installer puts the
 binary in `~/.local/bin` (and prints the exact `export` line if that is not
-on `PATH`). The npm path installs the engine library and links the
-`mirage` command, which puts the verified binary in `~/.mirage/bin` — at
-install time when npm runs the repo's installer (an `npm install` inside a
-checkout does), and otherwise — lifecycle scripts blocked, or the registry
-engine package, which ships no install script at all — on the first
-`mirage` run: printed as it happens, refusable with
+on `PATH`). The npm path installs the engine library and links the `mirage`
+command; the verified binary lands in `~/.mirage/bin` — at install time on
+an explicit global install (`npm i -g` — the one-command path above), on the
+first `mirage` run otherwise (project installs of the engine stay
+download-free and silent), printed as it happens and refusable with
 `MIRAGE_SKIP_DOWNLOAD=1`. The registry npm CLI package
 `@mirage-shield/mirage` — the installer itself, publish-ready (publish is
 pending credentials) — takes this same git-URL path today. `mirage

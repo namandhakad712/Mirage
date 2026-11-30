@@ -3090,16 +3090,15 @@ mismatch without installing anything. Its knobs:
 | `GITHUB_TOKEN` | unset | Optional bearer token for the releases API (rate-limited environments); forwarded, never echoed |
 
 The npm path installs the `@mirage-shield/engine` library and links the
-`mirage` command, which puts the verified binary in `~/.mirage/bin` — at
-install time when npm runs the repo's installer (an `npm install` inside a
-checkout), and otherwise — `--ignore-scripts` installs, or the registry
-engine package, which ships no install script at all — on the first
-`mirage` run: it prints that it is downloading, and `MIRAGE_SKIP_DOWNLOAD=1`
-refuses. The dedicated npm CLI installer package,
-`@mirage-shield/mirage` (zero dependencies, Node 18+), is publish-ready;
-publishing to the npm registry is pending credentials, and until then the
-same one-command path works via the git URL above (the repository README
-documents it).
+`mirage` command; the verified binary lands in `~/.mirage/bin` — at
+install time on an explicit global install (`npm i -g` — the one-command
+path above), on the first `mirage` run otherwise (project installs of the
+engine library stay download-free and silent), it prints that it is
+downloading, and `MIRAGE_SKIP_DOWNLOAD=1` refuses. The dedicated npm CLI
+installer package, `@mirage-shield/mirage` (zero dependencies, Node 18+),
+is publish-ready; publishing to the npm registry is pending credentials,
+and until then the same one-command path works via the git URL above (the
+repository README documents it).
 
 What was verified for this page: the installer logic — download, SHA-256
 verification, checksum-mismatch refusal, offline behavior, version
@@ -3107,8 +3106,12 @@ pinning — runs offline against a local mock of the release endpoints in
 `packages/npm-installer`'s test suite (`npm test` inside that package);
 `tools/install.sh` was run the same way against a local mirror of a
 release (success, pinned install, tampered-checksum refusal); and the npm
-one-command path was exercised end to end with `npm install -g` from a
-local clone of the repository against the same mock.
+one-command path was exercised end to end with `npm install -g` against
+the live repository: the git-URL install builds the worker (npm passes
+`npm_config_global=true` down to `prepare`, so prepare forces it back to
+false and includes dev dependencies; the build invokes the local
+TypeScript compiler directly rather than `npx tsc`), postinstall
+downloads the release binary, and the linked `mirage` command runs.
 
 ## Go core — the CLI
 
@@ -3859,12 +3862,11 @@ curl -fsSL https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/in
 
 Nothing here touches `PATH` behind your back. The shell installer puts the
 binary in `~/.local/bin` (and prints the exact `export` line if that is not
-on `PATH`). The npm path installs the engine library and links the
-`mirage` command, which puts the verified binary in `~/.mirage/bin` — at
-install time when npm runs the repo's installer (an `npm install` inside a
-checkout does), and otherwise — lifecycle scripts blocked, or the registry
-engine package, which ships no install script at all — on the first
-`mirage` run: printed as it happens, refusable with
+on `PATH`). The npm path installs the engine library and links the `mirage`
+command; the verified binary lands in `~/.mirage/bin` — at install time on
+an explicit global install (`npm i -g` — the one-command path above), on the
+first `mirage` run otherwise (project installs of the engine stay
+download-free and silent), printed as it happens and refusable with
 `MIRAGE_SKIP_DOWNLOAD=1`. The registry npm CLI package
 `@mirage-shield/mirage` — the installer itself, publish-ready (publish is
 pending credentials) — takes this same git-URL path today. `mirage
@@ -4231,16 +4233,22 @@ together.
   the 720-request fuzz corpus over four seeds, CI-enforced.
 - **CI**: a fifth job runs the installer package's offline test suite;
   `make check` now covers it locally (`installer-test`).
-- **npm git-URL install hardened**: a global `npm i -g github:…` passes
-  its config down to `prepare` as environment variables — the inherited
-  `npm_config_global=true` made the worker's inner `npm install` a no-op
-  global install (no local `node_modules`), and a bare `npx tsc` in that
-  context resolves to the unrelated `tsc` registry package instead of
-  TypeScript. prepare now forces `npm_config_global=false npm install
-  --include=dev`, and the worker build invokes the local TypeScript
-  compiler directly — verified end to end from a clean prefix against the
-  live repository. The worker package metadata is bumped to 0.4.0
-  alongside the root.
+- **npm git-URL install hardened and completed**: a global `npm i -g
+  github:…` passes its config down to `prepare` as environment variables —
+  the inherited `npm_config_global=true` made the worker's inner `npm
+  install` a no-op global install (no local `node_modules`), and a bare
+  `npx tsc` in that context resolves to the unrelated `tsc` registry
+  package instead of TypeScript. prepare now forces
+  `npm_config_global=false npm install --include=dev`, and the worker
+  build invokes the local TypeScript compiler directly. The deeper bug:
+  the root `files` whitelist excluded `packages/npm-installer`, and npm
+  packs git-URL dependencies honoring `files` — the installed package had
+  no bin to link, so the `mirage` command never appeared. The whitelist
+  now ships the shim and the installer, and postinstall acts only on
+  explicit global installs (project installs of the engine library stay
+  download-free and silent; the shim self-serves on first run). Verified
+  end to end from a clean prefix against the live repository. The worker
+  package metadata is bumped to 0.4.0 alongside the root.
 - **Docs accuracy**: hub tables (guide, reference) list the new pages;
   golden-vector counts corrected to 27/100 everywhere (one README spot
   said 74); `spec/SIGNALS.md` v1.1.1 in the llms.txt header; `mirage

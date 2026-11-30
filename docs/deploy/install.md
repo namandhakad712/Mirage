@@ -42,16 +42,15 @@ mismatch without installing anything. Its knobs:
 | `GITHUB_TOKEN` | unset | Optional bearer token for the releases API (rate-limited environments); forwarded, never echoed |
 
 The npm path installs the `@mirage-shield/engine` library and links the
-`mirage` command, which puts the verified binary in `~/.mirage/bin` — at
-install time when npm runs the repo's installer (an `npm install` inside a
-checkout), and otherwise — `--ignore-scripts` installs, or the registry
-engine package, which ships no install script at all — on the first
-`mirage` run: it prints that it is downloading, and `MIRAGE_SKIP_DOWNLOAD=1`
-refuses. The dedicated npm CLI installer package,
-`@mirage-shield/mirage` (zero dependencies, Node 18+), is publish-ready;
-publishing to the npm registry is pending credentials, and until then the
-same one-command path works via the git URL above (the repository README
-documents it).
+`mirage` command; the verified binary lands in `~/.mirage/bin` — at
+install time on an explicit global install (`npm i -g` — the one-command
+path above), on the first `mirage` run otherwise (project installs of the
+engine library stay download-free and silent), it prints that it is
+downloading, and `MIRAGE_SKIP_DOWNLOAD=1` refuses. The dedicated npm CLI
+installer package, `@mirage-shield/mirage` (zero dependencies, Node 18+),
+is publish-ready; publishing to the npm registry is pending credentials,
+and until then the same one-command path works via the git URL above (the
+repository README documents it).
 
 What was verified for this page: the installer logic — download, SHA-256
 verification, checksum-mismatch refusal, offline behavior, version
@@ -59,8 +58,12 @@ pinning — runs offline against a local mock of the release endpoints in
 `packages/npm-installer`'s test suite (`npm test` inside that package);
 `tools/install.sh` was run the same way against a local mirror of a
 release (success, pinned install, tampered-checksum refusal); and the npm
-one-command path was exercised end to end with `npm install -g` from a
-local clone of the repository against the same mock.
+one-command path was exercised end to end with `npm install -g` against
+the live repository: the git-URL install builds the worker (npm passes
+`npm_config_global=true` down to `prepare`, so prepare forces it back to
+false and includes dev dependencies; the build invokes the local
+TypeScript compiler directly rather than `npx tsc`), postinstall
+downloads the release binary, and the linked `mirage` command runs.
 
 ## Go core — the CLI
 

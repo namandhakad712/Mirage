@@ -23,7 +23,9 @@
   "files": [
     "packages/mirage-worker/dist",
     "packages/mirage-worker/src",
-    "packages/mirage-worker/LICENSE"
+    "packages/mirage-worker/LICENSE",
+    "packages/npm-installer/bin",
+    "packages/npm-installer/install.js"
   ],
   "main": "./packages/mirage-worker/dist/engine.js",
   "types": "./packages/mirage-worker/dist/engine.d.ts",
@@ -44,6 +46,6 @@
   "scripts": {
     "prepare": "cd packages/mirage-worker && npm_config_global=false npm install --include=dev && npm run build",
     "test": "cd packages/mirage-worker && npm test",
-    "postinstall": "node -e \"require('fs').existsSync('packages/npm-installer/install.js')?require('child_process').spawnSync(process.execPath,['packages/npm-installer/install.js'],{stdio:'inherit'}):0\""
+    "postinstall": "node -e \"const fs=require('fs');if(process.env.npm_config_global!=='true'||!fs.existsSync('packages/npm-installer/install.js'))process.exit(0);require('child_process').spawnSync(process.execPath,['packages/npm-installer/install.js'],{stdio:'inherit'})\""
   }
 }

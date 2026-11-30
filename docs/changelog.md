@@ -71,16 +71,22 @@ together.
   the 720-request fuzz corpus over four seeds, CI-enforced.
 - **CI**: a fifth job runs the installer package's offline test suite;
   `make check` now covers it locally (`installer-test`).
-- **npm git-URL install hardened**: a global `npm i -g github:…` passes
-  its config down to `prepare` as environment variables — the inherited
-  `npm_config_global=true` made the worker's inner `npm install` a no-op
-  global install (no local `node_modules`), and a bare `npx tsc` in that
-  context resolves to the unrelated `tsc` registry package instead of
-  TypeScript. prepare now forces `npm_config_global=false npm install
-  --include=dev`, and the worker build invokes the local TypeScript
-  compiler directly — verified end to end from a clean prefix against the
-  live repository. The worker package metadata is bumped to 0.4.0
-  alongside the root.
+- **npm git-URL install hardened and completed**: a global `npm i -g
+  github:…` passes its config down to `prepare` as environment variables —
+  the inherited `npm_config_global=true` made the worker's inner `npm
+  install` a no-op global install (no local `node_modules`), and a bare
+  `npx tsc` in that context resolves to the unrelated `tsc` registry
+  package instead of TypeScript. prepare now forces
+  `npm_config_global=false npm install --include=dev`, and the worker
+  build invokes the local TypeScript compiler directly. The deeper bug:
+  the root `files` whitelist excluded `packages/npm-installer`, and npm
+  packs git-URL dependencies honoring `files` — the installed package had
+  no bin to link, so the `mirage` command never appeared. The whitelist
+  now ships the shim and the installer, and postinstall acts only on
+  explicit global installs (project installs of the engine library stay
+  download-free and silent; the shim self-serves on first run). Verified
+  end to end from a clean prefix against the live repository. The worker
+  package metadata is bumped to 0.4.0 alongside the root.
 - **Docs accuracy**: hub tables (guide, reference) list the new pages;
   golden-vector counts corrected to 27/100 everywhere (one README spot
   said 74); `spec/SIGNALS.md` v1.1.1 in the llms.txt header; `mirage
