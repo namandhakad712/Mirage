@@ -42,7 +42,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "prepare": "cd packages/mirage-worker && npm install --include=dev && npm run build",
+    "prepare": "cd packages/mirage-worker && npm_config_global=false npm install --include=dev && npm run build",
     "test": "cd packages/mirage-worker && npm test",
     "postinstall": "node -e \"require('fs').existsSync('packages/npm-installer/install.js')?require('child_process').spawnSync(process.execPath,['packages/npm-installer/install.js'],{stdio:'inherit'}):0\""
   }

@@ -65,10 +65,12 @@ together.
   the 720-request fuzz corpus over four seeds, CI-enforced.
 - **CI**: a fifth job runs the installer package's offline test suite;
   `make check` now covers it locally (`installer-test`).
-- **npm git-URL install hardened**: a global `npm i -g github:…` runs
-  `prepare` in a production-configured child environment, which omitted the
-  worker's build-time dev dependencies (js-yaml, typescript) — prepare now
-  forces `--include=dev`, verified end to end from a clean prefix; the
+- **npm git-URL install hardened**: a global `npm i -g github:…` passes
+  its config down to `prepare` as environment variables — the inherited
+  `npm_config_global=true` made the worker's inner `npm install` a no-op
+  global install (no local `node_modules`, gen-data missing js-yaml).
+  prepare now forces `npm_config_global=false npm install --include=dev`,
+  verified end to end from a clean prefix against the live repository; the
   worker package metadata is bumped to 0.4.0 alongside the root.
 - **Docs accuracy**: hub tables (guide, reference) list the new pages;
   golden-vector counts corrected to 27/100 everywhere (one README spot
