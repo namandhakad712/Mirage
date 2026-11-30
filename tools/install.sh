@@ -18,6 +18,9 @@
 #   MIRAGE_INSTALL_DIR    where the binary goes (default $HOME/.local/bin)
 #   MIRAGE_RELEASES_API   releases API base
 #                         (default https://api.github.com/repos/namandhakad712/Mirage)
+#   GITHUB_TOKEN           optional bearer token for the releases API — for
+#                         rate-limited environments (CI, shared egress);
+#                         forwarded, never echoed
 
 set -eu
 
@@ -55,12 +58,36 @@ fi
 
 # fetch URL -> stdout, following redirects; fails on HTTP errors.
 fetch() {
-  if [ "$HAVE_CURL" -eq 1 ]; then curl -fsSL "$1"; else wget -qO- "$1"; fi
+  if [ "$HAVE_CURL" -eq 1 ]; then
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+      curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" "$1"
+    else
+      curl -fsSL "$1"
+    fi
+  else
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+      wget -qO- --header="Authorization: Bearer $GITHUB_TOKEN" "$1"
+    else
+      wget -qO- "$1"
+    fi
+  fi
 }
 
 # fetch_to URL DEST — same, into a file.
 fetch_to() {
-  if [ "$HAVE_CURL" -eq 1 ]; then curl -fsSL "$1" -o "$2"; else wget -qO "$2" "$1"; fi
+  if [ "$HAVE_CURL" -eq 1 ]; then
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+      curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" "$1" -o "$2"
+    else
+      curl -fsSL "$1" -o "$2"
+    fi
+  else
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+      wget -qO --header="Authorization: Bearer $GITHUB_TOKEN" "$2" "$1"
+    else
+      wget -qO "$2" "$1"
+    fi
+  fi
 }
 
 # sha256_of FILE -> digest on stdout.

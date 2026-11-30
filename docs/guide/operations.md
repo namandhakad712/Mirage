@@ -3,7 +3,7 @@ layout: doc
 title: "Operations"
 description: "The Mirage production runbook: choosing a store, budget tuning, connector selection, dashboard usage, ban renewal and fail-open behavior."
 category: guide
-order: 9
+order: 10
 ---
 
 This is the runbook for running Mirage on real traffic. The mode ladder and

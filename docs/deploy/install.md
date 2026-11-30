@@ -1,7 +1,7 @@
 ---
 layout: doc
 title: "Install"
-description: "Every verified way to get Mirage: the two one-command installers, go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source."
+description: "Every verified way to get Mirage: two one-command installers, go install from the public tag, the npm engine package, the Worker, and from source."
 category: deploy
 order: 0
 ---
@@ -39,6 +39,7 @@ mismatch without installing anything. Its knobs:
 | `MIRAGE_VERSION` | latest | Pin a release, e.g. `0.3.1` |
 | `MIRAGE_INSTALL_DIR` | `$HOME/.local/bin` | Where the binary goes |
 | `MIRAGE_RELEASES_API` | `https://api.github.com/repos/namandhakad712/Mirage` | Releases API base (mirrors, testing) |
+| `GITHUB_TOKEN` | unset | Optional bearer token for the releases API (rate-limited environments); forwarded, never echoed |
 
 The npm path installs the `@mirage-shield/engine` library and links the
 `mirage` command, which puts the verified binary in `~/.mirage/bin` — at

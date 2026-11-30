@@ -151,8 +151,8 @@ config change; moving down is deleting one line.
 
 <img src="https://raw.githubusercontent.com/namandhakad712/Mirage/main/docs/assets/img/decision-path.svg" width="100%" alt="The Mirage decision path: a request is normalized, scored by eleven deterministic signals, mapped onto a five-rung verdict ladder, and only in protect mode acted on. Fail-open, local-only, opt-in enforcement, deterministic.">
 
-Two implementations, one spec: the Go core and the TypeScript worker must
-produce identical verdicts on the shared golden vectors — 27 hand-computed
+Three implementations, one spec: the Go core, the TypeScript worker and
+the Python package must produce identical verdicts on the shared golden vectors — 27 hand-computed
 cases, 100 requests — and CI fails on any divergence. The eleven signals:
 
 | Signal | Weight | Class | Fires when |
@@ -229,7 +229,7 @@ data/                shared data files used by Go and TypeScript alike
 internal/            Go core: model, config, store, events, detect, decoy,
                      edge (HTTP middleware), enforce, connectors
 cmd/mirage/          the mirage CLI: init, doctor, posture, replay, serve,
-                     version
+                     upgrade, version
 packages/            mirage-worker — TypeScript Cloudflare Worker (Apache-2.0);
                      mirage-python — the Python engine port; npm-installer —
                      @mirage-shield/mirage, the npm CLI installer package

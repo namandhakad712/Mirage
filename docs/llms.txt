@@ -2,11 +2,11 @@
 
 > Mirage is an open-source deception layer: every request is scored by deterministic signals, attackers are routed into decoy personas, and the whole system fails open by design.
 
-Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Signal spec v1.1.0 · Adapter protocol v1.
+Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Signal spec v1.1.1 · Adapter protocol v1.
 
 ## Guide
 
-- [Guide](https://namandhakad712.github.io/Mirage/guide/): The Mirage guide: what it is, how to run it, and the order to read the eleven pages that cover detection, decoys, modes, operations and the console.
+- [Guide](https://namandhakad712.github.io/Mirage/guide/): The Mirage guide: what it is, how to run it, and the order to read the twelve pages that cover detection, decoys, modes, operations and the console.
 - [Getting Started](https://namandhakad712.github.io/Mirage/guide/getting-started.html): From a fresh clone to a running look-mode Mirage instance: build, gates, minimal config, serve, and reading your first events.
 - [Architecture](https://namandhakad712.github.io/Mirage/guide/architecture.html): The Mirage decision path end-to-end: adapter request to engine scoring, verdict ladder, actions, events, store and connectors.
 - [Signals](https://namandhakad712.github.io/Mirage/guide/signals.html): The 11 detection signals of SIGNALS v1.1.0: what each one sees, its fixed weight and class, a concrete example, and its gating rules.
@@ -40,7 +40,7 @@ Repository: https://github.com/namandhakad712/Mirage · License: AGPL-3.0 · Sig
 
 ## Deployment
 
-- [Install](https://namandhakad712.github.io/Mirage/deploy/install.html): Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source.
+- [Install](https://namandhakad712.github.io/Mirage/deploy/install.html): Every verified way to get Mirage: two one-command installers, go install from the public tag, the npm engine package, the Worker, and from source.
 - [Quickstart](https://namandhakad712.github.io/Mirage/deploy/quickstart.html): The shortest honest path to a running Mirage: build, check, configure, watch the first decisions.
 - [nginx Topology](https://namandhakad712.github.io/Mirage/deploy/nginx.html): Run Mirage as a transparent proxy behind nginx: X-Forwarded-For handling, trusted proxies, the deny map and the fail-open contract.
 - [Cloudflare Worker](https://namandhakad712.github.io/Mirage/deploy/cloudflare-worker.html): Build, configure and deploy the zero-dependency worker port, including secrets and shared-data regeneration.

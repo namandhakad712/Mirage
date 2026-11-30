@@ -292,3 +292,7 @@ connector speaks only that.
 - **No amount of provider cleverness changes a verdict.** The analyst
   reads and explains; the deterministic engine decides. That split is the
   invariant (I3), not a preference.
+- **The lane caps the wait.** Connector calls ride the enforcement
+  fan-out lane, which bounds every call at five seconds — a `timeout_ms`
+  above 5000 is effectively capped at the lane deadline. Shorter timeouts
+  behave exactly as configured.

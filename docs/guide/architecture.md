@@ -92,10 +92,11 @@ fail-open by design.
 | `internal/connectors` | Denyfile, webhook, CrowdSec LAPI, Cloudflare, the LLM analyst — one retry envelope. |
 | `packages/mirage-worker` | The TypeScript port: same engine and vectors, zero runtime dependencies, per-isolate state, fail-open handler. |
 
-## Two implementations, one spec
+## Three implementations, one spec
 
-The Go core and the worker must produce identical verdicts on
-`spec/golden-vectors/vectors.json` (20 cases, 68 requests); CI fails on any
+The Go core, the TypeScript worker and the Python port must produce
+identical verdicts on `spec/golden-vectors/vectors.json` (27 cases, 100
+requests); CI fails on any
 divergence. The worker is stateless across isolates, so durable bans and
 long-horizon session signals belong to the core — a recorded limit in
 [known limits]({{ site.baseurl }}/known-limits.html).

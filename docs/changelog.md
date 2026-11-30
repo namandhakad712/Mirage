@@ -10,6 +10,75 @@ All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
 
+## [0.4.0] - 2026-11-30
+
+### Added — 2026-11-30 (one-command round: the LLM analyst, installers,
+self-upgrade, provenance)
+
+Four parallel streams (Go core, packaging, docs, CI), merged and gated
+together.
+
+- **The LLM analyst connector** (`connectors.llm`, the fifth connector):
+  after a ban is applied or revoked, Mirage POSTs a compact enforcement
+  event to an OpenAI-compatible `POST {base}/chat/completions` endpoint —
+  OpenAI, Anthropic, Gemini, Groq, Mistral, OpenRouter, Ollama (loopback,
+  keyless) or any custom base URL — and logs the model's short summary
+  for the operator on duty. Never in the request path (I3), never touches
+  a verdict, fail-open; the key lives only in an environment variable
+  (I11). The free tiers (Groq, AI Studio, Mistral, OpenRouter `:free`,
+  local Ollama) are documented end to end on the new
+  [providers guide](https://namandhakad712.github.io/Mirage/guide/providers.html).
+  12 connector tests, 11 config cases, a doctor check, annotated example
+  config.
+- **One-command installs.** `npm install -g
+  github:namandhakad712/Mirage` now installs everything — the engine
+  plus the `mirage` CLI: the root package links the command shim and its
+  postinstall downloads the platform binary from GitHub Releases,
+  SHA-256-verified, into `~/.mirage/bin` (registry installs of the engine
+  package stay script-free — the postinstall is a no-op when the
+  installer file is absent, and the shim says what it does when lifecycle
+  scripts are blocked). `curl -fsSL
+  https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/install.sh
+  | bash` does the same with no npm at all (linux/darwin, amd64/arm64,
+  `~/.local/bin`, the exact `export PATH` line printed when needed — no
+  shell config is ever edited). The `@mirage-shield/mirage` installer
+  package is publish-ready (registry publish pending credentials); its
+  12 tests run offline against a mock release server, and install.sh was
+  verified end to end against a local mirror and against the live
+  releases API.
+- **`mirage upgrade`**: self-update — resolves the latest release,
+  SHA-256-verifies against `checksums-sha256.txt`, atomically replaces
+  the running executable; `--dry-run`; dev builds refuse with pointers;
+  `MIRAGE_UPGRADE_BASE` for testing; optional `GITHUB_TOKEN` forwarded,
+  never logged. 15 tests. Nothing updates silently.
+- **Release pipeline fixed.** The last three release runs (v0.2.0,
+  v0.3.0, v0.3.1) failed at the create step — the releases had been
+  created manually right after tagging, so `gh release create` hit
+  "release already exists". The step is now idempotent (view →
+  upload `--clobber`, else create) and the asset naming is aligned with
+  the published releases (`mirage-vX.Y.Z-os-arch`, `checksums-sha256.txt`).
+- **bundle-update workflow**: weekly npm-registry check of the one
+  vendored asset (GSAP 3.13.0; latest is 3.15.1) — a newer release opens
+  a PR carrying the license-banner-verified file; CI stays the gate, a
+  human merges.
+- **Provenance page**: the straight answer to "is this a bundle of other
+  packages?" — 2 direct Go dependencies (yaml.v3, pure-Go SQLite), zero
+  runtime dependencies in the npm, Python and worker packages, one
+  vendored asset (GSAP, docs animation only), the counted lines of
+  original code, and the audit commands to re-verify every number.
+- **Decision models page**: SIGNALS v1.1.1 readiness in one place —
+  three implementations plus the playground, 27 cases / 100 requests,
+  the 720-request fuzz corpus over four seeds, CI-enforced.
+- **CI**: a fifth job runs the installer package's offline test suite;
+  `make check` now covers it locally (`installer-test`).
+- **Docs accuracy**: hub tables (guide, reference) list the new pages;
+  golden-vector counts corrected to 27/100 everywhere (one README spot
+  said 74); `spec/SIGNALS.md` v1.1.1 in the llms.txt header; `mirage
+  upgrade` in the CLI reference and repository layout; the fifth
+  connector everywhere connectors are enumerated; CITATION.cff bumped
+  to 0.4.0; install.sh forwards an optional `GITHUB_TOKEN` for
+  rate-limited environments.
+
 ## [0.3.1] - 2026-11-29
 
 ### Fixed — 2026-11-29 (audit round: two hostile audits, four engine

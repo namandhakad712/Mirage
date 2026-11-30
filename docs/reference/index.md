@@ -16,7 +16,8 @@ file that as a bug.
 | Page | What it enumerates |
 | --- | --- |
 | [Configuration]({{ site.baseurl }}/reference/config.html) | Every key of `mirage.example.yaml` — type, default, validation bound, what it controls, and the invariant behind it. |
-| [CLI]({{ site.baseurl }}/reference/cli.html) | The `mirage` subcommands: `serve`, `doctor`, `init`, `posture`, `replay`, `version` — flags, exit codes and `--json` shapes. |
+| [CLI]({{ site.baseurl }}/reference/cli.html) | The `mirage` subcommands: `serve`, `doctor`, `init`, `posture`, `replay`, `upgrade`, `version` — flags, exit codes and `--json` shapes. |
+| [Decision Models]({{ site.baseurl }}/reference/decision-models.html) | SIGNALS v1.1.1: the signals, the verdict ladder, the parity gates across the engines. |
 
 ## The shared data files
 

@@ -3,7 +3,7 @@ layout: doc
 title: "Tooling"
 description: "Every quality gate and lab in the Mirage repo: the Makefile targets, the golden-vector generator, the fault-injection matrix and the docs-site gates."
 category: guide
-order: 8
+order: 9
 ---
 
 Mirage's tooling is deterministic on purpose: agents and humans propose

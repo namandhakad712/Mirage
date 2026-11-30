@@ -54,7 +54,7 @@ SITE_DESCRIPTION = (
     "deterministic signals, attackers are routed into decoy personas, and "
     "the whole system fails open by design."
 )
-SPEC_VERSION = "1.1.0"
+SPEC_VERSION = "1.1.1"
 PROTOCOL_VERSION = "1"
 LICENSE = "AGPL-3.0"
 REPO_URL = "https://github.com/namandhakad712/Mirage"

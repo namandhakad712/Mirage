@@ -3,7 +3,7 @@ layout: doc
 title: "Testing"
 description: "How Mirage is tested: golden vectors, the race suite, the pollution suite, the fault matrix, worker parity, and how to add a new vector."
 category: guide
-order: 11
+order: 12
 ---
 
 Mirage's test architecture exists to make one claim checkable: two
@@ -13,10 +13,10 @@ below pins a piece of that claim, and the
 
 ## Golden vectors
 
-`spec/golden-vectors/vectors.json` is the executable contract: 20 cases,
-68 requests, each with hand-computed expectations — signals, verdict,
+`spec/golden-vectors/vectors.json` is the executable contract: 27 cases,
+100 requests, each with hand-computed expectations — signals, verdict,
 score, reason code. `spec/golden-vectors/HAND-COMPUTED.md` shows the
-arithmetic for every case, written out from `spec/SIGNALS.md` v1.1.0. The
+arithmetic for every case, written out from `spec/SIGNALS.md` v1.1.1. The
 expectations are cross-checked by an independent reference engine inside
 `tools/gen_vectors.py`, which refuses to emit on any disagreement (exit 1,
 mismatches printed). Both the Go suites (`internal/detect`,

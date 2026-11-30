@@ -7,7 +7,7 @@ Source of truth: https://github.com/namandhakad712/Mirage. This file is generate
 ==============================================================================
 # Guide
 
-> The Mirage guide: what it is, how to run it, and the order to read the eleven pages that cover detection, decoys, modes, operations and the console.
+> The Mirage guide: what it is, how to run it, and the order to read the twelve pages that cover detection, decoys, modes, operations and the console.
 Source: guide/index.md — https://namandhakad712.github.io/Mirage/guide/
 
 ## What Mirage is
@@ -26,7 +26,7 @@ that every implementation must reproduce exactly.
 
 ## What the guide covers
 
-Eleven pages, written for an operator who has never run a honeypot and for an
+Twelve pages, written for an operator who has never run a honeypot and for an
 engineer who wants to audit one. Each page is self-contained; together they
 cover the whole system from first request to production runbook.
 
@@ -38,11 +38,12 @@ cover the whole system from first request to production runbook.
 | 5 | [Verdicts]({{ site.baseurl }}/guide/verdicts.html) | The verdict ladder with worked score arithmetic. |
 | 6 | [Decoys]({{ site.baseurl }}/guide/decoys.html) | The catalog: personas, entries, leads, honeytokens. |
 | 7 | [Modes]({{ site.baseurl }}/guide/modes.html) | look, tripwires, protect — the operational ladder. |
-| 8 | [Tooling]({{ site.baseurl }}/guide/tooling.html) | Every quality gate, lab and generator in the repo. |
-| 9 | [Operations]({{ site.baseurl }}/guide/operations.html) | The production runbook: stores, budgets, connectors. |
-| 10 | [Console]({{ site.baseurl }}/guide/console.html) | The token-guarded operator console: live feed, ladder, one-click ban reversal. |
-| 11 | [Testing]({{ site.baseurl }}/guide/testing.html) | The test architecture and how to add a golden vector. |
-| 12 | [FAQ]({{ site.baseurl }}/guide/faq.html) | Twelve honest answers, including what Mirage cannot do. |
+| 8 | [Providers]({{ site.baseurl }}/guide/providers.html) | The LLM analyst connector: providers, keys and free tiers. |
+| 9 | [Tooling]({{ site.baseurl }}/guide/tooling.html) | Every quality gate, lab and generator in the repo. |
+| 10 | [Operations]({{ site.baseurl }}/guide/operations.html) | The production runbook: stores, budgets, connectors. |
+| 11 | [Console]({{ site.baseurl }}/guide/console.html) | The token-guarded operator console: live feed, ladder, one-click ban reversal. |
+| 12 | [Testing]({{ site.baseurl }}/guide/testing.html) | The test architecture and how to add a golden vector. |
+| 13 | [FAQ]({{ site.baseurl }}/guide/faq.html) | Twelve honest answers, including what Mirage cannot do. |
 
 ## Recommended reading order
 
@@ -342,10 +343,11 @@ fail-open by design.
 | `internal/connectors` | Denyfile, webhook, CrowdSec LAPI, Cloudflare, the LLM analyst — one retry envelope. |
 | `packages/mirage-worker` | The TypeScript port: same engine and vectors, zero runtime dependencies, per-isolate state, fail-open handler. |
 
-## Two implementations, one spec
+## Three implementations, one spec
 
-The Go core and the worker must produce identical verdicts on
-`spec/golden-vectors/vectors.json` (20 cases, 68 requests); CI fails on any
+The Go core, the TypeScript worker and the Python port must produce
+identical verdicts on `spec/golden-vectors/vectors.json` (27 cases, 100
+requests); CI fails on any
 divergence. The worker is stateless across isolates, so durable bans and
 long-horizon session signals belong to the core — a recorded limit in
 [known limits]({{ site.baseurl }}/known-limits.html).
@@ -1058,6 +1060,10 @@ connector speaks only that.
 - **No amount of provider cleverness changes a verdict.** The analyst
   reads and explains; the deterministic engine decides. That split is the
   invariant (I3), not a preference.
+- **The lane caps the wait.** Connector calls ride the enforcement
+  fan-out lane, which bounds every call at five seconds — a `timeout_ms`
+  above 5000 is effectively capped at the lane deadline. Shorter timeouts
+  behave exactly as configured.
 
 ==============================================================================
 # Tooling
@@ -1387,10 +1393,10 @@ below pins a piece of that claim, and the
 
 ## Golden vectors
 
-`spec/golden-vectors/vectors.json` is the executable contract: 20 cases,
-68 requests, each with hand-computed expectations — signals, verdict,
+`spec/golden-vectors/vectors.json` is the executable contract: 27 cases,
+100 requests, each with hand-computed expectations — signals, verdict,
 score, reason code. `spec/golden-vectors/HAND-COMPUTED.md` shows the
-arithmetic for every case, written out from `spec/SIGNALS.md` v1.1.0. The
+arithmetic for every case, written out from `spec/SIGNALS.md` v1.1.1. The
 expectations are cross-checked by an independent reference engine inside
 `tools/gen_vectors.py`, which refuses to emit on any disagreement (exit 1,
 mismatches printed). Both the Go suites (`internal/detect`,
@@ -1569,7 +1575,8 @@ file that as a bug.
 | Page | What it enumerates |
 | --- | --- |
 | [Configuration]({{ site.baseurl }}/reference/config.html) | Every key of `mirage.example.yaml` — type, default, validation bound, what it controls, and the invariant behind it. |
-| [CLI]({{ site.baseurl }}/reference/cli.html) | The `mirage` subcommands: `serve`, `doctor`, `init`, `posture`, `replay`, `version` — flags, exit codes and `--json` shapes. |
+| [CLI]({{ site.baseurl }}/reference/cli.html) | The `mirage` subcommands: `serve`, `doctor`, `init`, `posture`, `replay`, `upgrade`, `version` — flags, exit codes and `--json` shapes. |
+| [Decision Models]({{ site.baseurl }}/reference/decision-models.html) | SIGNALS v1.1.1: the signals, the verdict ladder, the parity gates across the engines. |
 
 ## The shared data files
 
@@ -3044,12 +3051,64 @@ this page runs.
 ==============================================================================
 # Install
 
-> Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source.
+> Every verified way to get Mirage: two one-command installers, go install from the public tag, the npm engine package, the Worker, and from source.
 Source: deploy/install.md — https://namandhakad712.github.io/Mirage/deploy/install.html
 
 Every command on this page has actually been run, and what it produced
 was checked. Nothing is listed here that was not installed and executed
 from a clean state at least once.
+
+## One command — everything
+
+Two paths install the `mirage` CLI binary. Both download it from the
+project's own GitHub Releases, verify it against `checksums-sha256.txt`
+(SHA-256) before it is installed anywhere, and print exactly where they
+put it. Nothing is added to `PATH` behind your back — if the install
+directory is not on it, the exact `export` line to add is printed instead,
+and no shell config is ever edited.
+
+```sh
+# engine library + CLI binary + docs pointers
+npm install -g github:namandhakad712/Mirage
+
+# or, no npm at all:
+curl -fsSL https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/install.sh | bash
+```
+
+The shell path is `tools/install.sh`
+([source](https://github.com/namandhakad712/Mirage/blob/main/tools/install.sh)):
+it needs `curl` or `wget` and `sha256sum` or `shasum`, covers linux and
+macOS on amd64/arm64, installs to `~/.local/bin` by default, runs
+`mirage version` once to prove the binary executes, and refuses a checksum
+mismatch without installing anything. Its knobs:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `MIRAGE_VERSION` | latest | Pin a release, e.g. `0.3.1` |
+| `MIRAGE_INSTALL_DIR` | `$HOME/.local/bin` | Where the binary goes |
+| `MIRAGE_RELEASES_API` | `https://api.github.com/repos/namandhakad712/Mirage` | Releases API base (mirrors, testing) |
+| `GITHUB_TOKEN` | unset | Optional bearer token for the releases API (rate-limited environments); forwarded, never echoed |
+
+The npm path installs the `@mirage-shield/engine` library and links the
+`mirage` command, which puts the verified binary in `~/.mirage/bin` — at
+install time when npm runs the repo's installer (an `npm install` inside a
+checkout), and otherwise — `--ignore-scripts` installs, or the registry
+engine package, which ships no install script at all — on the first
+`mirage` run: it prints that it is downloading, and `MIRAGE_SKIP_DOWNLOAD=1`
+refuses. The dedicated npm CLI installer package,
+`@mirage-shield/mirage` (zero dependencies, Node 18+), is publish-ready;
+publishing to the npm registry is pending credentials, and until then the
+same one-command path works via the git URL above (the repository README
+documents it).
+
+What was verified for this page: the installer logic — download, SHA-256
+verification, checksum-mismatch refusal, offline behavior, version
+pinning — runs offline against a local mock of the release endpoints in
+`packages/npm-installer`'s test suite (`npm test` inside that package);
+`tools/install.sh` was run the same way against a local mirror of a
+release (success, pinned install, tampered-checksum refusal); and the npm
+one-command path was exercised end to end with `npm install -g` from a
+local clone of the repository against the same mock.
 
 ## Go core — the CLI
 
@@ -3169,6 +3228,22 @@ config is read once at boot, never watched. The full server topology
 (nginx in front, deny maps) is the [nginx
 guide]({{ site.baseurl }}/deploy/nginx.html).
 
+## Upgrading the CLI — `mirage upgrade`
+
+```sh
+mirage upgrade             # self-update to the latest release
+mirage upgrade --dry-run   # show what would happen, change nothing
+```
+
+New in v0.4.0. `mirage upgrade` fetches the latest release from the same
+GitHub Releases, verifies its SHA-256 against `checksums-sha256.txt`, and
+atomically replaces the running binary — the old binary stays in place
+until the new one has verified, and a failed verification installs
+nothing. It is opt-in: nothing updates silently. It requires a release
+build — a development build without a release stamp refuses rather than
+guess — and `MIRAGE_UPGRADE_BASE` overrides the releases base URL, for
+testing against a local mirror.
+
 ## What is deliberately not here
 
 No Docker image is published, because one has never been built and
@@ -3181,7 +3256,7 @@ was verified — not before.
 
 | What | Version |
 | --- | --- |
-| Current release | v0.3.1 |
+| Current release | v0.4.0 |
 | Signal spec | SIGNALS v1.1.1 |
 | Adapter protocol | v1 |
 | Decoy catalog | v1 |
@@ -3771,8 +3846,32 @@ the console below is a real `mirage serve` catching a seeded attack ladder
 
 ## Install
 
-Four verified paths — no install script, nothing touches `PATH` behind
-your back:
+The two one-command paths — the CLI binary comes from GitHub Releases,
+SHA-256-verified, and both say exactly where they put it:
+
+```sh
+# Everything in one command — the CLI binary (downloaded from GitHub Releases,
+#    SHA-256-verified) + the engine + docs pointers
+npm install -g github:namandhakad712/Mirage
+# or, no npm at all:
+curl -fsSL https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/install.sh | bash
+```
+
+Nothing here touches `PATH` behind your back. The shell installer puts the
+binary in `~/.local/bin` (and prints the exact `export` line if that is not
+on `PATH`). The npm path installs the engine library and links the
+`mirage` command, which puts the verified binary in `~/.mirage/bin` — at
+install time when npm runs the repo's installer (an `npm install` inside a
+checkout does), and otherwise — lifecycle scripts blocked, or the registry
+engine package, which ships no install script at all — on the first
+`mirage` run: printed as it happens, refusable with
+`MIRAGE_SKIP_DOWNLOAD=1`. The registry npm CLI package
+`@mirage-shield/mirage` — the installer itself, publish-ready (publish is
+pending credentials) — takes this same git-URL path today. `mirage
+upgrade` (new in v0.4.0: self-update, SHA-256-verified, opt-in — nothing
+updates silently) refreshes the binary in place.
+
+Or take the four verified paths one piece at a time:
 
 ```sh
 # 1. The Go CLI (transparent proxy + dashboard + console) — rule data
@@ -3859,8 +3958,8 @@ config change; moving down is deleting one line.
 
 <img src="https://raw.githubusercontent.com/namandhakad712/Mirage/main/docs/assets/img/decision-path.svg" width="100%" alt="The Mirage decision path: a request is normalized, scored by eleven deterministic signals, mapped onto a five-rung verdict ladder, and only in protect mode acted on. Fail-open, local-only, opt-in enforcement, deterministic.">
 
-Two implementations, one spec: the Go core and the TypeScript worker must
-produce identical verdicts on the shared golden vectors — 27 hand-computed
+Three implementations, one spec: the Go core, the TypeScript worker and
+the Python package must produce identical verdicts on the shared golden vectors — 27 hand-computed
 cases, 100 requests — and CI fails on any divergence. The eleven signals:
 
 | Signal | Weight | Class | Fires when |
@@ -3891,7 +3990,7 @@ only the request's own score and class pick the rung.
 | `internal/detect` | The SIGNALS v1.1.1 decision engine: deterministic scoring, verdict ladder, gating rules; the golden-vector parity target. |
 | `internal/decoy` | The decoy data layer: strict catalog loader, deterministic renderer, pollution suite (I8, I12–I14). |
 | `internal/enforce` | The verdict gatekeeper: per-verdict budgets and the global kill switch (I5, I9). |
-| `internal/connectors` | Denyfile, webhook, CrowdSec LAPI and Cloudflare adapters behind one retry envelope. |
+| `internal/connectors` | Denyfile, webhook, CrowdSec LAPI, Cloudflare and LLM analyst adapters behind one retry envelope. |
 | `packages/mirage-worker` | The Cloudflare Worker: TypeScript port of the engine, zero runtime dependencies, fail-open (Apache-2.0). |
 
 Decisions are made on an in-memory snapshot under a hard deadline — no
@@ -3937,24 +4036,26 @@ data/                shared data files used by Go and TypeScript alike
 internal/            Go core: model, config, store, events, detect, decoy,
                      edge (HTTP middleware), enforce, connectors
 cmd/mirage/          the mirage CLI: init, doctor, posture, replay, serve,
-                     version
-packages/            mirage-worker — TypeScript Cloudflare Worker (Apache-2.0)
+                     upgrade, version
+packages/            mirage-worker — TypeScript Cloudflare Worker (Apache-2.0);
+                     mirage-python — the Python engine port; npm-installer —
+                     @mirage-shield/mirage, the npm CLI installer package
 lab/                 fault-injection and adversarial test lab
-tools/               vector generator, docs-site sync + integrity gates
+tools/               vector generator, docs-site sync + integrity gates,
+                     install.sh — the shell one-command CLI installer
 ```
 
 ## Status
 
 All components shipped and gated; the current release is
-[v0.3.1](https://github.com/namandhakad712/Mirage/releases) — the Python
-engine port, the cross-engine fuzz harness, three inter-implementation
-divergences found and spec-pinned, a self-contained `go install` binary,
-and a first-time-operator usability pass. What exists now:
+[v0.4.0](https://github.com/namandhakad712/Mirage/releases) — the LLM
+analyst connector, one-command installers, self-upgrade, and provenance +
+decision-models documentation. What exists now:
 
 - The constitution: fifteen invariants, charter, claims policy, known
   limits, ADRs.
 - The normative specs (SIGNALS v1.1.1, adapter protocol v1, decoy catalog
-  v1), the shared data files, and the golden vectors — 27 cases / 74
+  v1), the shared data files, and the golden vectors — 27 cases / 100
   requests, hand-computed and machine cross-checked, plus a 720-request
   seeded fuzz corpus — run over four seeds in CI — that the Go,
   TypeScript and Python engines must answer identically.
@@ -4068,6 +4169,75 @@ Source: changelog.md — https://namandhakad712.github.io/Mirage/changelog.html
 All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
+
+## [0.4.0] - 2026-11-30
+
+### Added — 2026-11-30 (one-command round: the LLM analyst, installers,
+self-upgrade, provenance)
+
+Four parallel streams (Go core, packaging, docs, CI), merged and gated
+together.
+
+- **The LLM analyst connector** (`connectors.llm`, the fifth connector):
+  after a ban is applied or revoked, Mirage POSTs a compact enforcement
+  event to an OpenAI-compatible `POST {base}/chat/completions` endpoint —
+  OpenAI, Anthropic, Gemini, Groq, Mistral, OpenRouter, Ollama (loopback,
+  keyless) or any custom base URL — and logs the model's short summary
+  for the operator on duty. Never in the request path (I3), never touches
+  a verdict, fail-open; the key lives only in an environment variable
+  (I11). The free tiers (Groq, AI Studio, Mistral, OpenRouter `:free`,
+  local Ollama) are documented end to end on the new
+  [providers guide](https://namandhakad712.github.io/Mirage/guide/providers.html).
+  12 connector tests, 11 config cases, a doctor check, annotated example
+  config.
+- **One-command installs.** `npm install -g
+  github:namandhakad712/Mirage` now installs everything — the engine
+  plus the `mirage` CLI: the root package links the command shim and its
+  postinstall downloads the platform binary from GitHub Releases,
+  SHA-256-verified, into `~/.mirage/bin` (registry installs of the engine
+  package stay script-free — the postinstall is a no-op when the
+  installer file is absent, and the shim says what it does when lifecycle
+  scripts are blocked). `curl -fsSL
+  https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/install.sh
+  | bash` does the same with no npm at all (linux/darwin, amd64/arm64,
+  `~/.local/bin`, the exact `export PATH` line printed when needed — no
+  shell config is ever edited). The `@mirage-shield/mirage` installer
+  package is publish-ready (registry publish pending credentials); its
+  12 tests run offline against a mock release server, and install.sh was
+  verified end to end against a local mirror and against the live
+  releases API.
+- **`mirage upgrade`**: self-update — resolves the latest release,
+  SHA-256-verifies against `checksums-sha256.txt`, atomically replaces
+  the running executable; `--dry-run`; dev builds refuse with pointers;
+  `MIRAGE_UPGRADE_BASE` for testing; optional `GITHUB_TOKEN` forwarded,
+  never logged. 15 tests. Nothing updates silently.
+- **Release pipeline fixed.** The last three release runs (v0.2.0,
+  v0.3.0, v0.3.1) failed at the create step — the releases had been
+  created manually right after tagging, so `gh release create` hit
+  "release already exists". The step is now idempotent (view →
+  upload `--clobber`, else create) and the asset naming is aligned with
+  the published releases (`mirage-vX.Y.Z-os-arch`, `checksums-sha256.txt`).
+- **bundle-update workflow**: weekly npm-registry check of the one
+  vendored asset (GSAP 3.13.0; latest is 3.15.1) — a newer release opens
+  a PR carrying the license-banner-verified file; CI stays the gate, a
+  human merges.
+- **Provenance page**: the straight answer to "is this a bundle of other
+  packages?" — 2 direct Go dependencies (yaml.v3, pure-Go SQLite), zero
+  runtime dependencies in the npm, Python and worker packages, one
+  vendored asset (GSAP, docs animation only), the counted lines of
+  original code, and the audit commands to re-verify every number.
+- **Decision models page**: SIGNALS v1.1.1 readiness in one place —
+  three implementations plus the playground, 27 cases / 100 requests,
+  the 720-request fuzz corpus over four seeds, CI-enforced.
+- **CI**: a fifth job runs the installer package's offline test suite;
+  `make check` now covers it locally (`installer-test`).
+- **Docs accuracy**: hub tables (guide, reference) list the new pages;
+  golden-vector counts corrected to 27/100 everywhere (one README spot
+  said 74); `spec/SIGNALS.md` v1.1.1 in the llms.txt header; `mirage
+  upgrade` in the CLI reference and repository layout; the fifth
+  connector everywhere connectors are enumerated; CITATION.cff bumped
+  to 0.4.0; install.sh forwards an optional `GITHUB_TOKEN` for
+  rate-limited environments.
 
 ## [0.3.1] - 2026-11-29
 
@@ -5262,7 +5432,10 @@ Semantics worth knowing:
   summary line; traffic and enforcement are untouched.
 - **Retries use the shared envelope above**; `timeout_ms` is the
   analyst's own per-call timeout (default 8000, bound 1000..30000) — a
-  slow provider delays nothing but its own summary.
+  slow provider delays nothing but its own summary. One lane-level cap
+  applies: the enforcement fan-out bounds the whole call at five seconds,
+  so a `timeout_ms` above 5000 is effectively capped there; shorter
+  timeouts behave exactly as configured.
 - **HealthCheck validates the configuration only** — provider enum,
   model presence, the key-variable requirements, the http(s) base URL —
   and deliberately sends no live probe, for the same reason as the

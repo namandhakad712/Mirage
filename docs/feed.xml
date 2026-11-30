@@ -4,7 +4,14 @@
   <id>https://namandhakad712.github.io/Mirage/feed.xml</id>
   <link rel="self" href="https://namandhakad712.github.io/Mirage/feed.xml"/>
   <link rel="alternate" href="https://namandhakad712.github.io/Mirage/"/>
-  <updated>2026-11-29T00:00:00Z</updated>
+  <updated>2026-11-30T00:00:00Z</updated>
+  <entry>
+    <id>https://namandhakad712.github.io/Mirage/changelog.html#0.4.0</id>
+    <title>0.4.0</title>
+    <link rel="alternate" href="https://namandhakad712.github.io/Mirage/changelog.html"/>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <summary>The LLM analyst connector · One-command installs. · mirage upgrade · Release pipeline fixed. · bundle-update workflow · Provenance page · Decision models page · CI · Docs accuracy</summary>
+  </entry>
   <entry>
     <id>https://namandhakad712.github.io/Mirage/changelog.html#0.3.1</id>
     <title>0.3.1</title>

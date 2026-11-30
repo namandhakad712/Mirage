@@ -4,7 +4,7 @@
     {
       "url": "/guide/",
       "title": "Guide",
-      "description": "The Mirage guide: what it is, how to run it, and the order to read the eleven pages that cover detection, decoys, modes, operations and the console.",
+      "description": "The Mirage guide: what it is, how to run it, and the order to read the twelve pages that cover detection, decoys, modes, operations and the console.",
       "category": "guide",
       "order": 1,
       "section": "Guide",
@@ -17,7 +17,7 @@
         {
           "id": "what-the-guide-covers",
           "heading": "What the guide covers",
-          "text": "Eleven pages, written for an operator who has never run a honeypot and for an engineer who wants to audit one. Each page is self-contained; together they cover the whole system from first request to production runbook. Order Page What it answers 2 Getting started From a fresh clone to a running look-mode instance. 3 Architecture The decision path end-to-end, package by package. 4 Signals The 11 signals, their weights, and the gating rules. 5 Verdicts The verdict ladder with worked score arithmetic. 6 Decoys The catalog: personas, entries, leads, honeytokens. 7 Modes look, tripwires, protect — the operational ladder. 8 Tooling Every quality gate, lab and generator in the repo. 9 Operations The production runbook: stores, budgets, connectors. 10 Console The token-guarded operator console: live feed, ladder, one-click ban reversal. 11 Testing The test architecture and how to add a golden vector. 12 FAQ Twelve honest answers, including what Mirage cannot do."
+          "text": "Twelve pages, written for an operator who has never run a honeypot and for an engineer who wants to audit one. Each page is self-contained; together they cover the whole system from first request to production runbook. Order Page What it answers 2 Getting started From a fresh clone to a running look-mode instance. 3 Architecture The decision path end-to-end, package by package. 4 Signals The 11 signals, their weights, and the gating rules. 5 Verdicts The verdict ladder with worked score arithmetic. 6 Decoys The catalog: personas, entries, leads, honeytokens. 7 Modes look, tripwires, protect — the operational ladder. 8 Providers The LLM analyst connector: providers, keys and free tiers. 9 Tooling Every quality gate, lab and generator in the repo. 10 Operations The production runbook: stores, budgets, connectors. 11 Console The token-guarded operator console: live feed, ladder, one-click ban reversal. 12 Testing The test architecture and how to add a golden vector. 13 FAQ Twelve honest answers, including what Mirage cannot do."
         },
         {
           "id": "recommended-reading-order",
@@ -105,9 +105,9 @@
           "text": "Package Role on the path internal/model Shared types: Request, Decision, Event; session key; the trusted-proxy IP walk and never-scored ranges (I6); the reason-text sanitizer (I7). internal/config Strict YAML loading, every bound, the loopback token requirement; fails closed at boot. internal/detect The SIGNALS v1.1.0 engine: scoring, verdict ladder, gating; the parity target. internal/service Decide, renewal, mode gating, the drainer, the dashboard. Holds I1/I3/I9/I10 across packages. internal/decoy Catalog loader, deterministic renderer, pollution suite (I8, I12–I14). internal/enforce The gatekeeper: kill switch and per-verdict budgets (I5, I9). internal/events The bounded queue with drop policies and a drop counter (I3). internal/store SQLite (WAL) and in-memory stores; versioned schema. internal/connectors Denyfile, webhook, CrowdSec LAPI, Cloudflare, the LLM analyst — one retry envelope. packages/mirage-worker The TypeScript port: same engine and vectors, zero runtime dependencies, per-isolate state, fail-open handler."
         },
         {
-          "id": "two-implementations-one-spec",
-          "heading": "Two implementations, one spec",
-          "text": "The Go core and the worker must produce identical verdicts on spec/golden-vectors/vectors.json (20 cases, 68 requests); CI fails on any divergence. The worker is stateless across isolates, so durable bans and long-horizon session signals belong to the core — a recorded limit in known limits. Continue with signals for what the engine actually measures."
+          "id": "three-implementations-one-spec",
+          "heading": "Three implementations, one spec",
+          "text": "The Go core, the TypeScript worker and the Python port must produce identical verdicts on spec/golden-vectors/vectors.json (27 cases, 100 requests); CI fails on any divergence. The worker is stateless across isolates, so durable bans and long-horizon session signals belong to the core — a recorded limit in known limits. Continue with signals for what the engine actually measures."
         }
       ]
     },
@@ -362,7 +362,7 @@
         {
           "id": "security-notes",
           "heading": "Security notes",
-          "text": "Prompt data leaves your host. The event the model summarizes is built from the enforcement record, which includes sanitized attacker-derived strings (I7 escaping applies). Pick a provider you trust and review its data-retention terms — free tiers may retain or train on prompt data. Scope the key minimally. A chat-completions key for one project, not an account-wide master key; the analyst needs one endpoint. Ollama keeps everything on-host — loopback, no egress, no key. When the retention question matters, that is the answer. The key lives only in an environment variable (I11). mirage.yaml carries the variable's name; the value never appears in the config file, in logs, or in error messages. No amount of provider cleverness changes a verdict. The analyst reads and explains; the deterministic engine decides. That split is the invariant (I3), not a preference."
+          "text": "Prompt data leaves your host. The event the model summarizes is built from the enforcement record, which includes sanitized attacker-derived strings (I7 escaping applies). Pick a provider you trust and review its data-retention terms — free tiers may retain or train on prompt data. Scope the key minimally. A chat-completions key for one project, not an account-wide master key; the analyst needs one endpoint. Ollama keeps everything on-host — loopback, no egress, no key. When the retention question matters, that is the answer. The key lives only in an environment variable (I11). mirage.yaml carries the variable's name; the value never appears in the config file, in logs, or in error messages. No amount of provider cleverness changes a verdict. The analyst reads and explains; the deterministic engine decides. That split is the invariant (I3), not a preference. The lane caps the wait. Connector calls ride the enforcement fan-out lane, which bounds every call at five seconds — a timeout_ms above 5000 is effectively capped at the lane deadline. Shorter timeouts behave exactly as configured."
         }
       ]
     },
@@ -371,7 +371,7 @@
       "title": "Tooling",
       "description": "Every quality gate and lab in the Mirage repo: the Makefile targets, the golden-vector generator, the fault-injection matrix and the docs-site gates.",
       "category": "guide",
-      "order": 8,
+      "order": 9,
       "section": "Guide",
       "sections": [
         {
@@ -411,7 +411,7 @@
       "title": "Operations",
       "description": "The Mirage production runbook: choosing a store, budget tuning, connector selection, dashboard usage, ban renewal and fail-open behavior.",
       "category": "guide",
-      "order": 9,
+      "order": 10,
       "section": "Guide",
       "sections": [
         {
@@ -461,7 +461,7 @@
       "title": "Operator Console",
       "description": "The token-guarded console embedded in the mirage binary: live decision feed, verdict ladder, sessions, and one-click ban reversal.",
       "category": "guide",
-      "order": 10,
+      "order": 11,
       "section": "Guide",
       "sections": [
         {
@@ -501,7 +501,7 @@
       "title": "Testing",
       "description": "How Mirage is tested: golden vectors, the race suite, the pollution suite, the fault matrix, worker parity, and how to add a new vector.",
       "category": "guide",
-      "order": 11,
+      "order": 12,
       "section": "Guide",
       "sections": [
         {
@@ -512,7 +512,7 @@
         {
           "id": "golden-vectors",
           "heading": "Golden vectors",
-          "text": "spec/golden-vectors/vectors.json is the executable contract: 20 cases, 68 requests, each with hand-computed expectations — signals, verdict, score, reason code. spec/golden-vectors/HAND-COMPUTED.md shows the arithmetic for every case, written out from spec/SIGNALS.md v1.1.0. The expectations are cross-checked by an independent reference engine inside tools/gen_vectors.py, which refuses to emit on any disagreement (exit 1, mismatches printed). Both the Go suites (internal/detect, internal/service) and the worker suite (packages/mirage-worker/test/engine.vectors.test.ts) replay the same file; CI fails on any divergence. The vectors use only reserved values — RFC 5737 client IPs, RFC 2606 hostnames (I14)."
+          "text": "spec/golden-vectors/vectors.json is the executable contract: 27 cases, 100 requests, each with hand-computed expectations — signals, verdict, score, reason code. spec/golden-vectors/HAND-COMPUTED.md shows the arithmetic for every case, written out from spec/SIGNALS.md v1.1.1. The expectations are cross-checked by an independent reference engine inside tools/gen_vectors.py, which refuses to emit on any disagreement (exit 1, mismatches printed). Both the Go suites (internal/detect, internal/service) and the worker suite (packages/mirage-worker/test/engine.vectors.test.ts) replay the same file; CI fails on any divergence. The vectors use only reserved values — RFC 5737 client IPs, RFC 2606 hostnames (I14)."
         },
         {
           "id": "the-suites-around-them",
@@ -531,7 +531,7 @@
       "title": "FAQ",
       "description": "Twelve honest answers about Mirage: why no ML, WAF replacement, CGNAT handling, false positives, licensing, performance and limits.",
       "category": "guide",
-      "order": 12,
+      "order": 13,
       "section": "Guide",
       "sections": [
         {
@@ -612,7 +612,7 @@
         {
           "id": "",
           "heading": "",
-          "text": "The reference pages are complete enumerations, not tutorials. Each one walks its source file key by key or command by command, so a claim made anywhere else in this documentation can be checked here against the exact default, bound or flag. If a number on a guide page and a number here ever disagree, this page and the file it mirrors are wrong together with it — file that as a bug. Page What it enumerates Configuration Every key of mirage.example.yaml — type, default, validation bound, what it controls, and the invariant behind it. CLI The mirage subcommands: serve, doctor, init, posture, replay, version — flags, exit codes and --json shapes."
+          "text": "The reference pages are complete enumerations, not tutorials. Each one walks its source file key by key or command by command, so a claim made anywhere else in this documentation can be checked here against the exact default, bound or flag. If a number on a guide page and a number here ever disagree, this page and the file it mirrors are wrong together with it — file that as a bug. Page What it enumerates Configuration Every key of mirage.example.yaml — type, default, validation bound, what it controls, and the invariant behind it. CLI The mirage subcommands: serve, doctor, init, posture, replay, upgrade, version — flags, exit codes and --json shapes. Decision Models SIGNALS v1.1.1: the signals, the verdict ladder, the parity gates across the engines."
         },
         {
           "id": "the-shared-data-files",
@@ -1134,7 +1134,7 @@
     {
       "url": "/deploy/install.html",
       "title": "Install",
-      "description": "Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source.",
+      "description": "Every verified way to get Mirage: two one-command installers, go install from the public tag, the npm engine package, the Worker, and from source.",
       "category": "deploy",
       "order": 0,
       "section": "Deployment",
@@ -1143,6 +1143,11 @@
           "id": "",
           "heading": "",
           "text": "Every command on this page has actually been run, and what it produced was checked. Nothing is listed here that was not installed and executed from a clean state at least once."
+        },
+        {
+          "id": "one-command--everything",
+          "heading": "One command — everything",
+          "text": "Two paths install the mirage CLI binary. Both download it from the project's own GitHub Releases, verify it against checksums-sha256.txt (SHA-256) before it is installed anywhere, and print exactly where they put it. Nothing is added to PATH behind your back — if the install directory is not on it, the exact export line to add is printed instead, and no shell config is ever edited. The shell path is tools/install.sh (source): it needs curl or wget and sha256sum or shasum, covers linux and macOS on amd64/arm64, installs to ~/.local/bin by default, runs mirage version once to prove the binary executes, and refuses a checksum mismatch without installing anything. Its knobs: Variable Default Effect MIRAGE_VERSION latest Pin a release, e.g. 0.3.1 MIRAGE_INSTALL_DIR $HOME/.local/bin Where the binary goes MIRAGE_RELEASES_API https://api.github.com/repos/namandhakad712/Mirage Releases API base (mirrors, testing) GITHUB_TOKEN unset Optional bearer token for the releases API (rate-limited environments); forwarded, never echoed The npm path installs the @mirage-shield/engine library and links the mirage command, which puts the verified binary in ~/.mirage/bin — at install time when npm runs the repo's installer (an npm install inside a checkout), and otherwise — --ignore-scripts installs, or the registry engine package, which ships no install script at all — on the first mirage run: it prints that it is downloading, and MIRAGE_SKIP_DOWNLOAD=1 refuses. The dedicated npm CLI installer package, @mirage-shield/mirage (zero dependencies, Node 18+), is publish-ready; publishing to the npm registry is pending credentials, and until then the same one-command path works via the git URL above (the repository README documents it). What was verified for this page: the installer logic — download, SHA-256 verification, checksum-mismatch refusal, offline behavior, version pinning — runs offline against a local mock of the release endpoints in packages/npm-installer's test suite (npm test inside that package); tools/install.sh was run the same way against a local mirror of a release (success, pinned install, tampered-checksum refusal); and the npm one-command path was exercised end to end with npm install -g from a local clone of the repository against the same mock."
         },
         {
           "id": "go-core--the-cli",
@@ -1175,6 +1180,11 @@
           "text": "The repository ships a hardened unit, mirage.service (verified with systemd-analyze verify): dedicated unprivileged user, loopback-only listeners, ProtectSystem=strict, writes nothing beyond the store directory, config under /etc/mirage/. The unit's ExecStart assumes the binary at /usr/local/bin/mirage (copy a release binary there, or symlink your go install target) and an origin at http://127.0.0.1:9000 — adjust both to your topology. Mode and kill-switch changes need a systemctl restart mirage: the config is read once at boot, never watched. The full server topology (nginx in front, deny maps) is the nginx guide."
         },
         {
+          "id": "upgrading-the-cli--mirage-upgrade",
+          "heading": "Upgrading the CLI — mirage upgrade",
+          "text": "New in v0.4.0. mirage upgrade fetches the latest release from the same GitHub Releases, verifies its SHA-256 against checksums-sha256.txt, and atomically replaces the running binary — the old binary stays in place until the new one has verified, and a failed verification installs nothing. It is opt-in: nothing updates silently. It requires a release build — a development build without a release stamp refuses rather than guess — and MIRAGE_UPGRADE_BASE overrides the releases base URL, for testing against a local mirror."
+        },
+        {
           "id": "what-is-deliberately-not-here",
           "heading": "What is deliberately not here",
           "text": "No Docker image is published, because one has never been built and verified here; an untested docker run line would be a lie with a shell prompt. No Homebrew formula for the same reason. When one is actually built and run, it appears on this page with the command that was verified — not before."
@@ -1182,7 +1192,7 @@
         {
           "id": "versions",
           "heading": "Versions",
-          "text": "What Version Current release v0.3.1 Signal spec SIGNALS v1.1.1 Adapter protocol v1 Decoy catalog v1 Golden vectors 27 cases, 100 requests Licenses AGPL-3.0 (Go core) · Apache-2.0 (Worker, engine package)"
+          "text": "What Version Current release v0.4.0 Signal spec SIGNALS v1.1.1 Adapter protocol v1 Decoy catalog v1 Golden vectors 27 cases, 100 requests Licenses AGPL-3.0 (Go core) · Apache-2.0 (Worker, engine package)"
         }
       ]
     },
@@ -1362,7 +1372,7 @@
         {
           "id": "install",
           "heading": "Install",
-          "text": "Four verified paths — no install script, nothing touches PATH behind your back: From source: git clone … && cd Mirage && make build with a Go 1.23 toolchain. Release binaries with SHA-256 checksums live on the releases page. Every command above is documented — with what was actually verified — in the install guide. Then run it — three commands to a first decision: The quickstart walks the whole path; the console is one browser tab away with that token. The engine libraries in one glance — same vectors, same verdicts:"
+          "text": "The two one-command paths — the CLI binary comes from GitHub Releases, SHA-256-verified, and both say exactly where they put it: Nothing here touches PATH behind your back. The shell installer puts the binary in ~/.local/bin (and prints the exact export line if that is not on PATH). The npm path installs the engine library and links the mirage command, which puts the verified binary in ~/.mirage/bin — at install time when npm runs the repo's installer (an npm install inside a checkout does), and otherwise — lifecycle scripts blocked, or the registry engine package, which ships no install script at all — on the first mirage run: printed as it happens, refusable with MIRAGE_SKIP_DOWNLOAD=1. The registry npm CLI package @mirage-shield/mirage — the installer itself, publish-ready (publish is pending credentials) — takes this same git-URL path today. mirage upgrade (new in v0.4.0: self-update, SHA-256-verified, opt-in — nothing updates silently) refreshes the binary in place. Or take the four verified paths one piece at a time: From source: git clone … && cd Mirage && make build with a Go 1.23 toolchain. Release binaries with SHA-256 checksums live on the releases page. Every command above is documented — with what was actually verified — in the install guide. Then run it — three commands to a first decision: The quickstart walks the whole path; the console is one browser tab away with that token. The engine libraries in one glance — same vectors, same verdicts:"
         },
         {
           "id": "what-it-is",
@@ -1377,12 +1387,12 @@
         {
           "id": "the-decision-path",
           "heading": "The decision path",
-          "text": "Two implementations, one spec: the Go core and the TypeScript worker must produce identical verdicts on the shared golden vectors — 27 hand-computed cases, 100 requests — and CI fails on any divergence. The eleven signals: Signal Weight Class Fires when scanner_path 25 high the normalized path matches the scanner dictionary, or a dot-segment escape was attempted decoy_hit 30 high the path is a decoy catalog entry decoy_lead_follow 40 high a lead that exists only inside a decoy served earlier to this session honeytoken_use 50 high minted credential material is presented path_enumeration 25 high 8+ distinct unknown paths in the trailing 60 s ua_suspicious 15 med user agent matches the suspicious dictionary ua_rotation 20 med 4+ distinct user agents in 300 s, gated by a high-class signal no_cookie_persistence 15 med 5+ requests, never a cookie, nothing else fired headers_sparse 10 med fewer than 4 headers ua_missing 10 med no user agent at all tooling_curl 15 med curl/…, gated by a high-class signal History can tag, never escalate: cumulative score alone stops at tag — only the request's own score and class pick the rung."
+          "text": "Three implementations, one spec: the Go core, the TypeScript worker and the Python package must produce identical verdicts on the shared golden vectors — 27 hand-computed cases, 100 requests — and CI fails on any divergence. The eleven signals: Signal Weight Class Fires when scanner_path 25 high the normalized path matches the scanner dictionary, or a dot-segment escape was attempted decoy_hit 30 high the path is a decoy catalog entry decoy_lead_follow 40 high a lead that exists only inside a decoy served earlier to this session honeytoken_use 50 high minted credential material is presented path_enumeration 25 high 8+ distinct unknown paths in the trailing 60 s ua_suspicious 15 med user agent matches the suspicious dictionary ua_rotation 20 med 4+ distinct user agents in 300 s, gated by a high-class signal no_cookie_persistence 15 med 5+ requests, never a cookie, nothing else fired headers_sparse 10 med fewer than 4 headers ua_missing 10 med no user agent at all tooling_curl 15 med curl/…, gated by a high-class signal History can tag, never escalate: cumulative score alone stops at tag — only the request's own score and class pick the rung."
         },
         {
           "id": "architecture",
           "heading": "Architecture",
-          "text": "Package One line internal/model Shared decision types, session key sha256(ip):32, the trusted-proxy client-IP walk (I6), reason-text sanitizer (I7). internal/config Strict YAML site config: fail-closed unknown-key rejection, every policy bound, the loopback dashboard-token requirement (I9, I11). internal/store SQLite (WAL) and in-memory stores behind one interface; versioned schema with safe migration. internal/events Bounded event queue: emission never blocks the hot path (I3); the worker's ring buffer drops the oldest instead. internal/detect The SIGNALS v1.1.1 decision engine: deterministic scoring, verdict ladder, gating rules; the golden-vector parity target. internal/decoy The decoy data layer: strict catalog loader, deterministic renderer, pollution suite (I8, I12–I14). internal/enforce The verdict gatekeeper: per-verdict budgets and the global kill switch (I5, I9). internal/connectors Denyfile, webhook, CrowdSec LAPI and Cloudflare adapters behind one retry envelope. packages/mirage-worker The Cloudflare Worker: TypeScript port of the engine, zero runtime dependencies, fail-open (Apache-2.0). Decisions are made on an in-memory snapshot under a hard deadline — no network call, disk wait or LLM call in the request path (I3) — and any internal failure sends the request to the origin unmodified (I1). Enforcement is opt-in (I9) and delivered by four connectors, each fail-open by design and documented with its exact API surface in vendor notes: denyfile (nginx/Apache deny map, atomic rewrites), webhook (signed HMAC-SHA256 notices), crowdsec (LAPI alerts + decisions) and cloudflare (zone IP access rules, mirage: -prefixed). No connector credential lives in the config file — only environment variable names (I11). The complete annotated surface is mirage.example.yaml."
+          "text": "Package One line internal/model Shared decision types, session key sha256(ip):32, the trusted-proxy client-IP walk (I6), reason-text sanitizer (I7). internal/config Strict YAML site config: fail-closed unknown-key rejection, every policy bound, the loopback dashboard-token requirement (I9, I11). internal/store SQLite (WAL) and in-memory stores behind one interface; versioned schema with safe migration. internal/events Bounded event queue: emission never blocks the hot path (I3); the worker's ring buffer drops the oldest instead. internal/detect The SIGNALS v1.1.1 decision engine: deterministic scoring, verdict ladder, gating rules; the golden-vector parity target. internal/decoy The decoy data layer: strict catalog loader, deterministic renderer, pollution suite (I8, I12–I14). internal/enforce The verdict gatekeeper: per-verdict budgets and the global kill switch (I5, I9). internal/connectors Denyfile, webhook, CrowdSec LAPI, Cloudflare and LLM analyst adapters behind one retry envelope. packages/mirage-worker The Cloudflare Worker: TypeScript port of the engine, zero runtime dependencies, fail-open (Apache-2.0). Decisions are made on an in-memory snapshot under a hard deadline — no network call, disk wait or LLM call in the request path (I3) — and any internal failure sends the request to the origin unmodified (I1). Enforcement is opt-in (I9) and delivered by four connectors, each fail-open by design and documented with its exact API surface in vendor notes: denyfile (nginx/Apache deny map, atomic rewrites), webhook (signed HMAC-SHA256 notices), crowdsec (LAPI alerts + decisions) and cloudflare (zone IP access rules, mirage: -prefixed). No connector credential lives in the config file — only environment variable names (I11). The complete annotated surface is mirage.example.yaml."
         },
         {
           "id": "the-constitution",
@@ -1397,7 +1407,7 @@
         {
           "id": "status",
           "heading": "Status",
-          "text": "All components shipped and gated; the current release is v0.3.1 — the Python engine port, the cross-engine fuzz harness, three inter-implementation divergences found and spec-pinned, a self-contained go install binary, and a first-time-operator usability pass. What exists now: The constitution: fifteen invariants, charter, claims policy, known limits, ADRs. The normative specs (SIGNALS v1.1.1, adapter protocol v1, decoy catalog v1), the shared data files, and the golden vectors — 27 cases / 74 requests, hand-computed and machine cross-checked, plus a 720-request seeded fuzz corpus — run over four seeds in CI — that the Go, TypeScript and Python engines must answer identically. The Go core: model, config, store, events, enforce and connectors, race-tested; the SIGNALS engine and the decoy data layer; the edge middleware and the mirage CLI with --json machine output. The fault-injection lab proving the invariants hold under store, queue, connector, budget, deadline and kill-switch faults. The Cloudflare Worker — deployable today, response-identical to the Go edge on the shared vectors — and the same engine as an npm package. The technical whitepaper with the citation record (CITATION.cff / BibTeX on the paper page). The build layer: Makefile gates, CI (Go + worker + docs), the hosted documentation site with its sync and integrity tooling. Version 1.0 is defined by exit criteria, not a date — see docs/design/MIRAGE-DESIGN.md section 12. Watch CHANGELOG.md for progress."
+          "text": "All components shipped and gated; the current release is v0.4.0 — the LLM analyst connector, one-command installers, self-upgrade, and provenance + decision-models documentation. What exists now: The constitution: fifteen invariants, charter, claims policy, known limits, ADRs. The normative specs (SIGNALS v1.1.1, adapter protocol v1, decoy catalog v1), the shared data files, and the golden vectors — 27 cases / 100 requests, hand-computed and machine cross-checked, plus a 720-request seeded fuzz corpus — run over four seeds in CI — that the Go, TypeScript and Python engines must answer identically. The Go core: model, config, store, events, enforce and connectors, race-tested; the SIGNALS engine and the decoy data layer; the edge middleware and the mirage CLI with --json machine output. The fault-injection lab proving the invariants hold under store, queue, connector, budget, deadline and kill-switch faults. The Cloudflare Worker — deployable today, response-identical to the Go edge on the shared vectors — and the same engine as an npm package. The technical whitepaper with the citation record (CITATION.cff / BibTeX on the paper page). The build layer: Makefile gates, CI (Go + worker + docs), the hosted documentation site with its sync and integrity tooling. Version 1.0 is defined by exit criteria, not a date — see docs/design/MIRAGE-DESIGN.md section 12. Watch CHANGELOG.md for progress."
         },
         {
           "id": "citing-mirage",
@@ -1458,6 +1468,16 @@
           "id": "",
           "heading": "",
           "text": "All notable changes to Mirage are documented here. Format follows Keep a Changelog; versions follow SemVer. Dates are UTC."
+        },
+        {
+          "id": "040---2026-11-30",
+          "heading": "0.4.0 - 2026-11-30",
+          "text": ""
+        },
+        {
+          "id": "added--2026-11-30-one-command-round-the-llm-analyst-installers",
+          "heading": "Added — 2026-11-30 (one-command round: the LLM analyst, installers,",
+          "text": "self-upgrade, provenance) Four parallel streams (Go core, packaging, docs, CI), merged and gated together. The LLM analyst connector (connectors.llm, the fifth connector): after a ban is applied or revoked, Mirage POSTs a compact enforcement event to an OpenAI-compatible POST {base}/chat/completions endpoint — OpenAI, Anthropic, Gemini, Groq, Mistral, OpenRouter, Ollama (loopback, keyless) or any custom base URL — and logs the model's short summary for the operator on duty. Never in the request path (I3), never touches a verdict, fail-open; the key lives only in an environment variable (I11). The free tiers (Groq, AI Studio, Mistral, OpenRouter :free, local Ollama) are documented end to end on the new providers guide. 12 connector tests, 11 config cases, a doctor check, annotated example config. One-command installs. npm install -g github:namandhakad712/Mirage now installs everything — the engine plus the mirage CLI: the root package links the command shim and its postinstall downloads the platform binary from GitHub Releases, SHA-256-verified, into ~/.mirage/bin (registry installs of the engine package stay script-free — the postinstall is a no-op when the installer file is absent, and the shim says what it does when lifecycle scripts are blocked). curl -fsSL https://raw.githubusercontent.com/namandhakad712/Mirage/main/tools/install.sh | bash does the same with no npm at all (linux/darwin, amd64/arm64, ~/.local/bin, the exact export PATH line printed when needed — no shell config is ever edited). The @mirage-shield/mirage installer package is publish-ready (registry publish pending credentials); its 12 tests run offline against a mock release server, and install.sh was verified end to end against a local mirror and against the live releases API. mirage upgrade: self-update — resolves the latest release, SHA-256-verifies against checksums-sha256.txt, atomically replaces the running executable; --dry-run; dev builds refuse with pointers; MIRAGE_UPGRADE_BASE for testing; optional GITHUB_TOKEN forwarded, never logged. 15 tests. Nothing updates silently. Release pipeline fixed. The last three release runs (v0.2.0, v0.3.0, v0.3.1) failed at the create step — the releases had been created manually right after tagging, so gh release create hit \"release already exists\". The step is now idempotent (view → upload --clobber, else create) and the asset naming is aligned with the published releases (mirage-vX.Y.Z-os-arch, checksums-sha256.txt). bundle-update workflow: weekly npm-registry check of the one vendored asset (GSAP 3.13.0; latest is 3.15.1) — a newer release opens a PR carrying the license-banner-verified file; CI stays the gate, a human merges. Provenance page: the straight answer to \"is this a bundle of other packages?\" — 2 direct Go dependencies (yaml.v3, pure-Go SQLite), zero runtime dependencies in the npm, Python and worker packages, one vendored asset (GSAP, docs animation only), the counted lines of original code, and the audit commands to re-verify every number. Decision models page: SIGNALS v1.1.1 readiness in one place — three implementations plus the playground, 27 cases / 100 requests, the 720-request fuzz corpus over four seeds, CI-enforced. CI: a fifth job runs the installer package's offline test suite; make check now covers it locally (installer-test). Docs accuracy: hub tables (guide, reference) list the new pages; golden-vector counts corrected to 27/100 everywhere (one README spot said 74); spec/SIGNALS.md v1.1.1 in the llms.txt header; mirage upgrade in the CLI reference and repository layout; the fifth connector everywhere connectors are enumerated; CITATION.cff bumped to 0.4.0; install.sh forwards an optional GITHUB_TOKEN for rate-limited environments."
         },
         {
           "id": "031---2026-11-29",
@@ -1812,7 +1832,7 @@
         {
           "id": "the-llm-analyst",
           "heading": "The LLM analyst",
-          "text": "The fifth connector (llm, new in v0.4.0) is an explainer, not an enforcer: after a ban is applied or revoked, Mirage POSTs a compact enforcement event to an OpenAI-compatible chat-completions endpoint and logs the model's short summary for the operator on duty. It is never in the request path (I3), never contributes to a verdict, and never blocks — the deterministic SIGNALS engine decides; the LLM only reads and explains. Config: connectors.llm.provider (one of openai, anthropic, gemini, groq, mistral, openrouter, ollama, custom — required when the block is set), connectors.llm.model (required, non-empty — an explicit choice; there is no silent default model), connectors.llm.api_key_env (the NAME of the environment variable holding the key, I11 — required for the six hosted providers, optional for ollama and custom), connectors.llm.base_url (default \"\" — override of the provider default; required for custom; must be http(s)) and connectors.llm.timeout_ms (default 8000, bound 1000..30000). The provider default base URLs and the free paths are on providers. Mirage talks to the chat-completions surface with Authorization: Bearer resolved from the named environment variable: Call Endpoint Used by Summarize a ban or unban POST {base}/chat/completions Apply, Revoke The request body is JSON with a system and a user message role, temperature: 0 and max_tokens: 300. The system prompt is frozen in the connector: it asks the model for a short, factual summary of the enforcement event for an operator — what was done, the reason code, the expiry — and nothing else: no advice, no re-scoring, no new actions. The response's first choice message content is logged for the operator, length-bounded; a missing or malformed response is dropped. Semantics worth knowing: Fail-open by construction. Any provider failure — timeout, 4xx, 5xx, malformed body — is logged and dropped. A dead analyst costs a summary line; traffic and enforcement are untouched. Retries use the shared envelope above; timeout_ms is the analyst's own per-call timeout (default 8000, bound 1000..30000) — a slow provider delays nothing but its own summary. HealthCheck validates the configuration only — provider enum, model presence, the key-variable requirements, the http(s) base URL — and deliberately sends no live probe, for the same reason as the webhook receiver: probing a third-party endpoint with a real request is a side effect a health check must never have. Reconcile is a no-op — the analyst keeps no provider state to walk; a dropped summary is dropped (fail-open), nothing to heal. mirage doctor reports the provider, the model and whether the named environment variable is present; a missing key is a warning, not a failure — the analyst is post-decision and fail-open."
+          "text": "The fifth connector (llm, new in v0.4.0) is an explainer, not an enforcer: after a ban is applied or revoked, Mirage POSTs a compact enforcement event to an OpenAI-compatible chat-completions endpoint and logs the model's short summary for the operator on duty. It is never in the request path (I3), never contributes to a verdict, and never blocks — the deterministic SIGNALS engine decides; the LLM only reads and explains. Config: connectors.llm.provider (one of openai, anthropic, gemini, groq, mistral, openrouter, ollama, custom — required when the block is set), connectors.llm.model (required, non-empty — an explicit choice; there is no silent default model), connectors.llm.api_key_env (the NAME of the environment variable holding the key, I11 — required for the six hosted providers, optional for ollama and custom), connectors.llm.base_url (default \"\" — override of the provider default; required for custom; must be http(s)) and connectors.llm.timeout_ms (default 8000, bound 1000..30000). The provider default base URLs and the free paths are on providers. Mirage talks to the chat-completions surface with Authorization: Bearer resolved from the named environment variable: Call Endpoint Used by Summarize a ban or unban POST {base}/chat/completions Apply, Revoke The request body is JSON with a system and a user message role, temperature: 0 and max_tokens: 300. The system prompt is frozen in the connector: it asks the model for a short, factual summary of the enforcement event for an operator — what was done, the reason code, the expiry — and nothing else: no advice, no re-scoring, no new actions. The response's first choice message content is logged for the operator, length-bounded; a missing or malformed response is dropped. Semantics worth knowing: Fail-open by construction. Any provider failure — timeout, 4xx, 5xx, malformed body — is logged and dropped. A dead analyst costs a summary line; traffic and enforcement are untouched. Retries use the shared envelope above; timeout_ms is the analyst's own per-call timeout (default 8000, bound 1000..30000) — a slow provider delays nothing but its own summary. One lane-level cap applies: the enforcement fan-out bounds the whole call at five seconds, so a timeout_ms above 5000 is effectively capped there; shorter timeouts behave exactly as configured. HealthCheck validates the configuration only — provider enum, model presence, the key-variable requirements, the http(s) base URL — and deliberately sends no live probe, for the same reason as the webhook receiver: probing a third-party endpoint with a real request is a side effect a health check must never have. Reconcile is a no-op — the analyst keeps no provider state to walk; a dropped summary is dropped (fail-open), nothing to heal. mirage doctor reports the provider, the model and whether the named environment variable is present; a missing key is a warning, not a failure — the analyst is post-decision and fail-open."
         },
         {
           "id": "see-also",

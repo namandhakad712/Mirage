@@ -5,7 +5,7 @@
   "url": "https://namandhakad712.github.io/Mirage",
   "repository": "https://github.com/namandhakad712/Mirage",
   "license": "AGPL-3.0",
-  "spec_version": "1.1.0",
+  "spec_version": "1.1.1",
   "protocol_version": "1",
   "sections": [
     {
@@ -14,7 +14,7 @@
       "pages": [
         {
           "title": "Guide",
-          "description": "The Mirage guide: what it is, how to run it, and the order to read the eleven pages that cover detection, decoys, modes, operations and the console.",
+          "description": "The Mirage guide: what it is, how to run it, and the order to read the twelve pages that cover detection, decoys, modes, operations and the console.",
           "path": "guide/index.md",
           "url": "/Mirage/guide/"
         },
@@ -170,7 +170,7 @@
       "pages": [
         {
           "title": "Install",
-          "description": "Every verified way to get Mirage: go install from the public tag, the npm engine package straight from the repository, the Cloudflare Worker, and from source.",
+          "description": "Every verified way to get Mirage: two one-command installers, go install from the public tag, the npm engine package, the Worker, and from source.",
           "path": "deploy/install.md",
           "url": "/Mirage/deploy/install.html"
         },

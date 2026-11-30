@@ -238,7 +238,10 @@ Semantics worth knowing:
   summary line; traffic and enforcement are untouched.
 - **Retries use the shared envelope above**; `timeout_ms` is the
   analyst's own per-call timeout (default 8000, bound 1000..30000) — a
-  slow provider delays nothing but its own summary.
+  slow provider delays nothing but its own summary. One lane-level cap
+  applies: the enforcement fan-out bounds the whole call at five seconds,
+  so a `timeout_ms` above 5000 is effectively capped there; shorter
+  timeouts behave exactly as configured.
 - **HealthCheck validates the configuration only** — provider enum,
   model presence, the key-variable requirements, the http(s) base URL —
   and deliberately sends no live probe, for the same reason as the

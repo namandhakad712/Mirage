@@ -3,7 +3,7 @@ layout: doc
 title: "Operator Console"
 description: "The token-guarded console embedded in the mirage binary: live decision feed, verdict ladder, sessions, and one-click ban reversal."
 category: guide
-order: 10
+order: 11
 ---
 
 The operator console is the human surface of the dashboard listener: a
