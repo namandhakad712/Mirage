@@ -69,8 +69,10 @@ middleware — the full self-hosted surface plus the worker port.
 ## 3. Create your config and the dashboard token
 
 ```sh
-./bin/mirage init --config mirage.yaml   # writes a minimal look-mode config
-                                         # with a crypto/rand dashboard token
+./bin/mirage init --config mirage.yaml   # the guided setup wizard: asks where
+                                         # your site lives and walks you in
+                                         # plain language (look-mode config,
+                                         # crypto/rand token, 7-day enforce lock)
 ```
 
 Or hand-write it from the annotated surface:

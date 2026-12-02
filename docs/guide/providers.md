@@ -14,6 +14,15 @@ enforcement event (JSON) to an OpenAI-compatible `/chat/completions`
 endpoint and logs the model's short summary next to the enforcement
 record. You come back from a page and read what happened in plain language.
 
+> **The contract, testable.** The LLM analyst is advisory: summaries for
+> the operator, never enforcement. It runs only after an enforcement
+> event (a ban applied or revoked) — never per request, never in the
+> decide path (I3). This is not just a promise in prose:
+> `internal/service/llm_request_path_test.go` asserts in CI that twenty
+> clean requests trigger zero LLM calls and that exactly one call
+> follows one ban. If a request could ever reach the analyst, that test
+> fails the build.
+
 ## What it is — and what it is not
 
 **It is post-decision and explain-only.** The deterministic SIGNALS engine

@@ -75,6 +75,7 @@ func runDoctor(cfgPath string, jsonOut bool) int {
 		checks = append(checks, storeCheck())
 		checks = append(checks, connectorChecks(cfg)...)
 		checks = append(checks, killSwitchCheck(cfg))
+		checks = append(checks, wizardChecks(cfgPath, cfg)...)
 	}
 
 	rep := doctorReport{OK: true, Checks: checks, SpecVersion: model.SpecVersion}

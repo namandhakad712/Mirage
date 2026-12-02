@@ -1,6 +1,6 @@
 {
   "name": "@mirage-shield/mirage-worker",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "type": "module",
   "license": "Apache-2.0",
   "description": "Mirage edge adapter: Cloudflare Worker port of the SIGNALS v1.1.1 decision engine",

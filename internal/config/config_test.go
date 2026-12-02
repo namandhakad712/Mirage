@@ -94,6 +94,34 @@ func TestLoad(t *testing.T) {
 			wantErr: "still the example file's marker",
 		},
 		{
+			name:    "enforcement before the wizard lock date is refused",
+			yaml:    "mode: \"protect\"\ndashboard_token: t\nenforcement:\n  enabled: true\n  armed_after: \"2999-01-01T00:00:00Z\"\n",
+			wantErr: "locked until",
+		},
+		{
+			name:    "lock date is parsed strictly",
+			yaml:    "mode: \"protect\"\ndashboard_token: t\nenforcement:\n  enabled: true\n  armed_after: \"next tuesday\"\n",
+			wantErr: "not an RFC3339 date",
+		},
+		{
+			name: "enforcement after the lock date loads",
+			yaml: "mode: \"protect\"\ndashboard_token: t\nenforcement:\n  enabled: true\n  armed_after: \"2020-01-01T00:00:00Z\"\n",
+			check: func(t *testing.T, cfg *Config) {
+				if !cfg.EnforcementAllowed() {
+					t.Error("a released lock must allow enforcement")
+				}
+			},
+		},
+		{
+			name: "future lock without enforcement is inert (the wizard's own file)",
+			yaml: "mode: \"look\"\ndashboard_token: t\nenforcement:\n  armed_after: \"2999-01-01T00:00:00Z\"\n",
+			check: func(t *testing.T, cfg *Config) {
+				if cfg.Enforcement.Enabled {
+					t.Error("the lock must not enable anything by itself")
+				}
+			},
+		},
+		{
 			name:    "unknown top-level field rejected",
 			yaml:    "dashboard_token: t\nnot_a_field: 1\n",
 			wantErr: "field not_a_field not found",

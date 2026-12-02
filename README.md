@@ -242,7 +242,7 @@ tools/               vector generator, docs-site sync + integrity gates,
 ## Status
 
 All components shipped and gated; the current release is
-[v0.4.2](https://github.com/namandhakad712/Mirage/releases) — the LLM
+[v0.5.0](https://github.com/namandhakad712/Mirage/releases) — the LLM
 analyst connector, one-command installers, self-upgrade, and provenance +
 decision-models documentation. What exists now:
 

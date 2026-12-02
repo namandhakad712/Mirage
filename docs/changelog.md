@@ -10,6 +10,64 @@ All notable changes to Mirage are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/). Dates are UTC.
 
+## [0.5.0] - 2026-12-02
+
+### Added — the beginner wizard: `mirage init` is now a guided setup
+
+The one question that decides everything else: **"Where does your site
+live?"** — Cloudflare, WordPress (shared hosting), nginx or your own
+server, Apache or cPanel, Vercel or Netlify, or "I don't know". Each
+answer walks a checklist written for someone who has never opened a
+terminal, with a live **Test it** check at every step that can have one.
+
+- **Every file change is backup-first, diffed, ledgered, undoable.** The
+  wizard writes `mirage.yaml`, per-stack snippets under
+  `mirage-generated/` (nginx location blocks, `.htaccess` rules,
+  `wrangler.toml`), a state file, and numbered backups; `mirage init
+  --undo` walks the ledger backwards one change at a time, and the
+  ledger is printed on completion. 13 wizard tests, 3 CLI tests.
+- **The 7-day LOOK lock.** The wizard sets `enforcement.armed_after` a
+  week out; `config.Validate` refuses enforcement before that date
+  (fail closed at boot, with the countdown in the message). `mirage
+  doctor` reports "enforcement unlocks in N day(s)" as a promise kept.
+  "You are in LOOK (Watch) mode. Mirage is watching. Nothing is blocked
+  yet."
+- **Cloudflare path**: a DNS-on-Cloudflare check, the email-records
+  warning before any nameserver move (MX records listed first), API
+  token instructions with the exact dashboard path and its verification
+  date (verified November 2026 — staleness visible, not silent), a
+  generated `wrangler.toml`, the deploy commands, and the live decoy
+  check (your site's decoy path must answer with Mirage's noindex
+  header).
+- **nginx path**: a generated snippet with the recommended
+  proxy-everything location (Mirage must see whole sessions to score
+  them) plus the per-decoy-path alternative with its weakness stated;
+  the engine probe as Test it. **Apache path**: a generated
+  `.htaccess` recipe with the mod_rewrite + mod_proxy requirements and
+  the shared-hosting limit said plainly (no server access -> the
+  Cloudflare path). **WordPress**: honest — the plugin is not built; it
+  walks the Cloudflare path. **Vercel/Netlify**: honest — the edge
+  middleware adapter is not built yet. **"I don't know"**: probes what
+  a scout would see at the domain, in plain English, and recommends
+  the next step.
+- **The engine probe** (nginx/Apache/unknown stacks): one decoy-path
+  request through the full decision path with the operator's actual
+  configuration — the same wiring `serve` uses, started and stopped
+  properly, on a memory store — asserting the origin is untouched, the
+  decoy answered, and the event landed where the console reads it.
+- **`mirage doctor`** gains two checks: the wizard state (stack, steps,
+  ledger size, the undo hint) and the enforce-lock countdown.
+
+### The LLM analyst contract, made testable
+
+The providers guide and the example configuration now carry the
+prominent note: the analyst is advisory, post-enforcement, never
+per-request, never in the decide path (I3). And the note is pinned by
+a CI assert (`internal/service/llm_request_path_test.go`): a real
+LLM connector wired against a counting endpoint receives **zero calls
+from twenty clean requests** and **exactly one call after one ban** —
+if a request could ever reach the analyst, the build fails.
+
 ## [0.4.2] - 2026-11-30
 
 ### Security — and a lesson about unpushed work

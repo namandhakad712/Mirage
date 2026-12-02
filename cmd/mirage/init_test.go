@@ -57,19 +57,25 @@ func TestVersionRejectsArgumentsAndFlags(t *testing.T) {
 	}
 }
 
-func TestInitWritesValidConfig(t *testing.T) {
+func TestInitWizardWritesValidConfig(t *testing.T) {
 	runCmd := capture(t)
 	path := filepath.Join(t.TempDir(), "mirage.yaml")
-	code, out, errOut := runCmd("init", "--config", path)
+	code, out, errOut := runCmd("init", "--config", path, "--stack", "nginx")
 	if code != exitOK {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exitOK, errOut)
 	}
-	if !strings.Contains(out, "mirage init: wrote "+path) {
-		t.Errorf("stdout %q, want the written path", out)
+	if !strings.Contains(out, "setup complete (stack: nginx") {
+		t.Errorf("stdout %q, want the completion line naming the stack", out)
 	}
-	for _, next := range []string{"mirage doctor", "mirage posture", "mirage serve"} {
-		if !strings.Contains(out, next) {
-			t.Errorf("stdout %q, want next step %q", out, next)
+	// The wizard's three beginner guarantees, in its own words.
+	for _, want := range []string{
+		"You are in LOOK (Watch) mode. Mirage is watching. Nothing is blocked yet.",
+		"engine wiring: PASS",
+		"mirage init --undo",
+		"mirage doctor --config " + path,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("stdout lacks %q — the wizard's contract with a beginner", want)
 		}
 	}
 
@@ -86,6 +92,9 @@ func TestInitWritesValidConfig(t *testing.T) {
 	if m == nil {
 		t.Fatalf("generated config has no 64-hex dashboard token:\n%s", raw)
 	}
+	if !strings.Contains(string(raw), "armed_after") {
+		t.Errorf("generated config lacks the LOOK lock (enforcement.armed_after)")
+	}
 	st, err := os.Stat(path)
 	if err != nil {
 		t.Fatalf("stat generated config: %v", err)
@@ -93,12 +102,68 @@ func TestInitWritesValidConfig(t *testing.T) {
 	if perm := st.Mode().Perm(); perm != 0o600 {
 		t.Errorf("generated config mode = %04o, want 0600 (it carries the one inline secret)", perm)
 	}
+	// The wizard's bookkeeping lives next to the config: state + undo
+	// ledger, and the stack's generated snippet.
+	for _, p := range []string{
+		filepath.Join(filepath.Dir(path), "mirage-wizard.json"),
+		filepath.Join(filepath.Dir(path), "mirage-generated", "nginx-mirage.conf"),
+	} {
+		if _, err := os.Stat(p); err != nil {
+			t.Errorf("wizard did not write %s: %v", p, err)
+		}
+	}
+}
+
+func TestInitRejectsUnknownStack(t *testing.T) {
+	runCmd := capture(t)
+	path := filepath.Join(t.TempDir(), "mirage.yaml")
+	code, _, errOut := runCmd("init", "--config", path, "--stack", "holodeck")
+	if code != exitFail {
+		t.Errorf("exit code = %d, want %d", code, exitFail)
+	}
+	if !strings.Contains(errOut, "unknown stack") {
+		t.Errorf("stderr %q, want the unknown-stack refusal listing real stacks", errOut)
+	}
+}
+
+func TestInitUndoFlagRestoresLastChange(t *testing.T) {
+	runCmd := capture(t)
+	path := filepath.Join(t.TempDir(), "mirage.yaml")
+	if code, _, errOut := runCmd("init", "--config", path, "--stack", "nginx"); code != exitOK {
+		t.Fatalf("init exit code = %d; stderr: %s", code, errOut)
+	}
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Undo the last wizard change (the LOOK-lock rewrite): the config
+	// loses its armed_after block and stays loadable.
+	code, out, errOut := runCmd("init", "--config", path, "--undo")
+	if code != exitOK {
+		t.Fatalf("undo exit code = %d, want %d; stderr: %s", code, exitFail, errOut)
+	}
+	if !strings.Contains(out, "mirage init --undo: restored") {
+		t.Errorf("stdout %q, want the restore report", out)
+	}
+	after, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(before) == string(after) {
+		t.Error("undo changed nothing")
+	}
+	if strings.Contains(string(after), "armed_after") {
+		t.Error("undo of the lock step left the lock in place")
+	}
+	if _, err := loadConfig(path); err != nil {
+		t.Fatalf("config after undo does not load: %v", err)
+	}
 }
 
 func TestInitRefusesOverwrite(t *testing.T) {
 	runCmd := capture(t)
 	path := filepath.Join(t.TempDir(), "mirage.yaml")
-	if code, _, _ := runCmd("init", "--config", path); code != exitOK {
+	if code, _, _ := runCmd("init", "--config", path, "--stack", "nginx"); code != exitOK {
 		t.Fatalf("first init exit code = %d, want %d", code, exitOK)
 	}
 	before, err := os.ReadFile(path)
@@ -131,12 +196,12 @@ func TestInitRefusesOverwrite(t *testing.T) {
 func TestInitForceOverwritesWithFreshToken(t *testing.T) {
 	runCmd := capture(t)
 	path := filepath.Join(t.TempDir(), "mirage.yaml")
-	if code, _, _ := runCmd("init", "--config", path); code != exitOK {
+	if code, _, _ := runCmd("init", "--config", path, "--stack", "nginx"); code != exitOK {
 		t.Fatalf("first init exit code = %d, want %d", code, exitOK)
 	}
 	first := readToken(t, path)
 
-	code, _, errOut := runCmd("init", "--config", path, "--force")
+	code, _, errOut := runCmd("init", "--config", path, "--stack", "nginx", "--force")
 	if code != exitOK {
 		t.Fatalf("forced init exit code = %d, want %d; stderr: %s", code, exitOK, errOut)
 	}

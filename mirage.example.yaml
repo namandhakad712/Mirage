@@ -216,8 +216,10 @@ connectors:
     # summary"). Purely informational — the analyst never influences a
     # decision, never sits in the request path (I3) and fails open (I1):
     # any failure is logged and dropped, and a missing api key skips the
-    # summary instead of failing anything. An entirely empty block means
-    # not configured (disabled). Default: not configured.
+    # summary instead of failing anything. Enforced in CI: no request
+    # can ever trigger an LLM call — the analyst fires only from the
+    # post-ban path (see internal/service/llm_request_path_test.go).
+    # An entirely empty block means not configured (disabled).
     #
     # Providers and their default base URLs (an explicit base_url
     # overrides whichever is listed):

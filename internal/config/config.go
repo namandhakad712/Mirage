@@ -26,6 +26,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 
@@ -148,10 +149,15 @@ type DecoysConfig struct {
 
 // EnforcementConfig is the opt-in enforcement block (I9). Enabled may only
 // be true in ModeProtect; KillSwitch drops the whole system to observe.
+// ArmedAfter is the setup wizard's LOOK lock: written at init as now+7d,
+// it refuses enforcement before that date — one week of watching first.
+// Removing the line overrides the lock; it is a product rail, not a
+// security boundary.
 type EnforcementConfig struct {
 	Enabled    bool          `yaml:"enabled"`
 	KillSwitch bool          `yaml:"kill_switch"`
 	BanTTLms   int64         `yaml:"ban_ttl_ms"`
+	ArmedAfter string        `yaml:"armed_after"`
 	Budgets    BudgetsConfig `yaml:"budgets"`
 }
 
@@ -458,6 +464,19 @@ func (c *Config) Validate() error {
 	if c.Enforcement.Enabled && c.Mode != ModeProtect {
 		errs = append(errs, fmt.Errorf("enforcement.enabled: cannot be enabled in mode %q (enforcement requires mode %q, I9)",
 			c.Mode, ModeProtect))
+	}
+
+	// The wizard's LOOK lock: an armed_after date in the future refuses
+	// enforcement at boot (fail closed, like every other config error),
+	// with the countdown in the message. The format is RFC3339.
+	if c.Enforcement.ArmedAfter != "" {
+		armed, err := time.Parse(time.RFC3339, c.Enforcement.ArmedAfter)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("enforcement.armed_after: %q is not an RFC3339 date (example: 2026-12-07T12:00:00Z)", c.Enforcement.ArmedAfter))
+		} else if c.Enforcement.Enabled && time.Now().Before(armed) {
+			errs = append(errs, fmt.Errorf("enforcement.enabled: locked until %s — the setup wizard's week of LOOK mode first (remove enforcement.armed_after to override, knowing what you skip)",
+				armed.Format("January 2, 2006")))
+		}
 	}
 
 	if cs := c.Connectors.CrowdSec; cs.anySet() {

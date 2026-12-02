@@ -89,22 +89,45 @@ analyst is post-decision and fail-open, so an unset variable degrades to
 ## mirage init
 
 ```bash
-mirage init
-mirage init --config path/to/mirage.yaml --force
+mirage init                                  # asks where your site lives
+mirage init --stack nginx                    # same walk, no question
+mirage init --stack cloudflare --domain example.com
+mirage init --undo                           # restore the last wizard change
 ```
 
-Writes a minimal valid config — `mode: "look"` and a crypto/rand
-`dashboard_token` are the only keys; every other key keeps its
-documented default — and loads the written file back through strict
-validation before reporting success. Init checks nothing else: the
-decoy-path rules are the catalog loader's, enforced when a catalog is
-loaded, not at install time. Exits 1 if the target exists (unless
-`--force`) or the generated file fails validation.
+The guided setup wizard. It asks one question — *where does your site
+live?* — then walks that stack's checklist in plain language: what to
+copy where, which dashboard page to open, and a **Test it** check with a
+live result at every step that can have one. Every file the wizard
+writes is backed up first with the diff shown, recorded in a ledger
+(`mirage-wizard.json`), and reversible: `mirage init --undo` walks the
+changes backwards one at a time.
+
+The wizard always ends the same way: it writes a valid `mirage.yaml`
+(`mode: "look"`, a fresh crypto/rand `dashboard_token`) and sets
+`enforcement.armed_after` one week out — Mirage refuses enforcement
+before that date, a week of quiet watching first. `mirage doctor`
+shows the countdown. Exits 1 if the target exists (unless `--force`) or
+a step cannot honestly complete; a skipped live check (for example, no
+`--domain` for the Cloudflare path) is reported, not failed — the
+wizard's exit code separates "broken" from "not checked".
+
+The stacks: `cloudflare` (DNS check with an email-records warning,
+token creation with the exact dashboard path and date, a generated
+`wrangler.toml`, deploy commands, the live decoy check),
+`wordpress` (honest: no plugin yet — walks the Cloudflare path),
+`nginx` (a generated location snippet and the engine test),
+`apache` (a generated `.htaccess` recipe with its limits stated),
+`vercel` (honest: adapter not built yet), `unknown` (probes what a
+scout would see at your door and recommends the next step).
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--config FILE` | `mirage.yaml` | Configuration file to write |
-| `--force` | `false` | Overwrite an existing file |
+| `--stack NAME` | asks | cloudflare, wordpress, nginx, apache, vercel or unknown |
+| `--domain HOST` | asks | Your site's address, used by the live checks |
+| `--force` | `false` | Run over an existing configuration |
+| `--undo` | `false` | Undo the last wizard-made change (repeatable) |
 
 ## mirage posture
 

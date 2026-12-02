@@ -1,7 +1,7 @@
 // Command mirage is Mirage Core's operator surface: one binary, seven
 // subcommands covering the deployment lifecycle —
 //
-//	mirage init      write a minimal validated starter configuration
+//	mirage init      guided setup wizard: stack, integration, LOOK lock
 //	mirage doctor    pre-flight health check (non-mutating)
 //	mirage posture   configuration posture report (non-mutating)
 //	mirage replay    replay the golden vectors through the full decision path
@@ -89,7 +89,7 @@ func usage(w io.Writer) {
 Mirage deception-layer defense — operator CLI.
 
 Subcommands:
-  init      write a minimal validated starter configuration
+  init      guided setup wizard (stack, integration steps, LOOK lock)
   doctor    pre-flight health check (non-mutating)
   posture   configuration posture report (non-mutating)
   replay    replay golden vectors through the full decision path
